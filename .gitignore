@@ -1,6 +1,7 @@
 # Bí mật — không bao giờ đưa lên repo
 .env
 .env.*
+!.env.example
 .admin_credentials
 .admin_credentials*
 .admin_hash_cu.txt
