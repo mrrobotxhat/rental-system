@@ -1,0 +1,21 @@
+# Bí mật — không bao giờ đưa lên repo
+.env
+.env.*
+.admin_credentials
+.admin_credentials*
+.admin_hash_cu.txt
+cookies.json
+browser-csgt/
+
+# Dữ liệu & ảnh thật của chủ xe
+pgdata/
+uploads/
+logs/
+
+# Rác Python / hệ điều hành
+__pycache__/
+*.pyc
+*.bak
+*.bak-*
+*.bak.*
+.DS_Store

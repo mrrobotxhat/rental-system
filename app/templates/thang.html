@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thống kê theo tháng · Cho thuê xe</title>
+<style>
+:root{--g:#0a8f5b;--g2:#0b7a4d;--bg:#f6f8f7;--line:#dbe7e1}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#14261f;font-size:14.5px}
+header{background:#0b3d2c;color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:9;gap:8px;flex-wrap:wrap}
+header b{font-size:16px}
+header a{color:#fff;text-decoration:underline}
+.wrap{padding:14px;max-width:1100px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:15px;color:#0b3d2c}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:760px}
+th,td{padding:8px 6px;border-bottom:1px solid #eef3f1;text-align:left;vertical-align:top;white-space:nowrap}
+th{color:#4b6a5e;font-size:12px;font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.total td{font-weight:800;border-top:2px solid #e5efe9;background:#f7fbf9}
+tr.cur td{background:#f2fbf6}
+.muted{color:#6b7f77;font-size:12.5px}
+.good{color:var(--g2);font-weight:700}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
+.pill.tab{background:#e6f7ee;color:#0a8f5b;text-decoration:none}
+.pill.tab.off{background:#eef2f0;color:#4b6a5e}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.note{background:#fff5e3;border:1px solid #f0b429;color:#8a5b00;padding:9px 11px;border-radius:10px;font-size:12.5px;line-height:1.45;margin-top:10px}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:#f0f7f4;border-radius:12px;padding:11px}
+.stat .lb{font-size:12px;color:#4b6a5e}
+.stat .vl{font-size:18px;font-weight:800;color:var(--g2);margin-top:3px}
+/* sửa nhanh ngay trong trang tháng (modal) */
+.editbtn{text-decoration:none;font-size:15px;padding:2px 6px;border-radius:8px;background:#eef4f1;display:inline-block}
+.modal{display:none;position:fixed;inset:0;background:rgba(8,28,20,.5);z-index:60;align-items:center;justify-content:center;padding:14px}
+.modal.show{display:flex}
+.mbox{background:#fff;border-radius:16px;padding:14px;width:100%;max-width:430px;max-height:88vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.mhead{font-weight:800;color:#0b3d2c;font-size:14.5px;display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:6px}
+.mhead a{text-decoration:none;color:#4b6a5e;font-size:18px;padding:0 4px}
+.ef{border:1px solid #dbe7e1;border-radius:12px;padding:10px;background:#fbfdfc;display:block;margin:8px 0}
+.ef .ehead{font-size:12.5px;font-weight:800;color:#0b3d2c;margin-bottom:6px}
+.egrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.egrid label,.ereason{display:block;font-size:11.5px;font-weight:700;color:#4b6a5e}
+.egrid input,.ereason input{width:100%;min-width:0;padding:8px;border:1px solid #dbe7e1;border-radius:9px;font:inherit;margin-top:3px;background:#fff}
+.ereason{margin-top:8px}
+.ef button{margin-top:9px;border:0;background:var(--g);color:#fff;font-weight:800;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer;width:100%}
+.alert{border-radius:11px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+.alert.ok{background:#eaf7f0;border:1px solid #b9e3cc;color:#0b6b46}
+.alert.err{background:#fff4e5;border:1px solid #f0b429;color:#8a5b00}
+</style></head><body>
+{% set active = 'thang' %}
+{% include "_nav.html" %}
+<div class="wrap">
+
+{% set _ok = request.query_params.get('ok') %}{% set _err = request.query_params.get('err') %}
+{% if _ok %}<div class="alert ok">✓ {{ _ok }}</div>{% endif %}
+{% if _err %}<div class="alert err">⚠ {{ _err }}</div>{% endif %}
+
+<div class="filters">
+  {% for k, lb in [(6,'6 tháng'),(12,'12 tháng'),(24,'24 tháng'),(0,'Tất cả')] %}
+    <a class="pill tab {% if n != k %}off{% endif %}" href="/admin/thang{% if month %}/{{ month }}{% endif %}{% if k != 12 %}?n={{ k }}{% endif %}">{{ lb }}</a>
+  {% endfor %}
+</div>
+
+<div class="card">
+  <h3>Tổng cộng {{ stats | length }} tháng{% if vehicle %} · {{ vehicle.plate }} · {{ vehicle.model }}{% endif %}</h3>
+  <div class="tot">
+    <div class="stat"><div class="lb">Doanh thu của thầy</div><div class="vl">{{ totals.owner_revenue | vnd }} đ</div></div>
+    <div class="stat"><div class="lb">Phần tài xế</div><div class="vl">{{ totals.driver_total | vnd }} đ</div></div>
+    <div class="stat"><div class="lb">Doanh thu app</div><div class="vl">{{ totals.app_gross | vnd }} đ</div></div>
+    <div class="stat"><div class="lb">Chạy ngoài</div><div class="vl">{{ totals.outside | vnd }} đ</div></div>
+    <div class="stat"><div class="lb">Khoán ngày đã thu</div><div class="vl">{{ totals.flat_collected | vnd }} đ</div></div>
+    <div class="stat"><div class="lb">Số ca · Km</div><div class="vl">{{ totals.n_shifts }} · {{ totals.km }} km</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Doanh thu từng tháng</h3>
+  <div class="scroll">
+  <table>
+    <tr>
+      <th>Tháng</th><th>Ca</th><th>Km</th>
+      <th>DT app</th><th>Chạy ngoài</th><th>Khoán đã thu</th>
+      <th>Thầy nhận</th><th>Tài xế nhận</th><th>Thưởng tháng</th><th>Phạt nguội</th>
+    </tr>
+    {% for s in stats %}
+    <tr class="{% if loop.first %}cur{% endif %}">
+      <td><b>{{ s.label }}</b>{% if loop.first %}<div class="muted">tháng hiện tại</div>{% endif %}</td>
+      <td class="num">{{ s.n_shifts }}</td>
+      <td class="num">{{ s.km }}</td>
+      <td class="num">{{ s.app_gross | vnd }}</td>
+      <td class="num">{{ s.outside | vnd }}</td>
+      <td class="num">{{ s.flat_collected | vnd }}</td>
+      <td class="num good">{{ s.owner_revenue | vnd }}</td>
+      <td class="num">{{ s.driver_total | vnd }}</td>
+      <td class="num">{{ s.bonus_total | vnd }}{% if s.bonus_owner %}<div class="muted">thầy ½: {{ s.bonus_owner | vnd }}</div>{% endif %}</td>
+      <td class="num">{% if s.fines_passthrough %}{{ s.fines_passthrough | vnd }}<div class="muted">thu hộ</div>{% else %}—{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="10" class="muted">Chưa có dữ liệu tháng nào.</td></tr>
+    {% endfor %}
+    {% if stats %}
+    <tr class="total">
+      <td>TỔNG</td>
+      <td class="num">{{ totals.n_shifts }}</td>
+      <td class="num">{{ totals.km }}</td>
+      <td class="num">{{ totals.app_gross | vnd }}</td>
+      <td class="num">{{ totals.outside | vnd }}</td>
+      <td class="num">{{ totals.flat_collected | vnd }}</td>
+      <td class="num">{{ totals.owner_revenue | vnd }}</td>
+      <td class="num">{{ totals.driver_total | vnd }}</td>
+      <td class="num">{{ totals.bonus_total | vnd }}</td>
+      <td class="num">{{ totals.fines_passthrough | vnd }}</td>
+    </tr>
+    {% endif %}
+  </table>
+  </div>
+  <div class="note">
+    <b>Cách tính:</b> ngày chia 50/50 → thầy nhận ½ (doanh thu app ròng + thưởng ngày + hỗ trợ tuần + chạy ngoài);
+    ngày <b>thuê khoán</b> → thầy nhận toàn bộ doanh thu app + tiền khoán đã thu, tài xế giữ tiền chạy ngoài.
+    Thưởng tháng chia đôi khi đã xác nhận. <b>Phạt nguội là tiền thu hộ CSGT</b> — không tính vào thu nhập của thầy và không trừ vào phần chia của tài xế.
+  </div>
+</div>
+
+<div class="card">
+  <h3>📅 Chi tiết theo ngày · Tháng {{ daily.month[5:7] }}/{{ daily.month[0:4] }}</h3>
+  <div class="filters" style="align-items:center">
+    <a class="pill tab off" href="/admin/thang/{{ prev_m }}{% if n != 12 %}?n={{ n }}{% endif %}">◀ Tháng trước</a>
+    <select onchange="location.href='/admin/thang/'+this.value+'{{ '?n=' ~ n if n != 12 else '' }}'"
+            style="padding:6px 10px;border-radius:999px;border:1px solid #dbe7e1;background:#fff;font:inherit">
+      {% for mm in months_dd %}
+        <option value="{{ mm }}" {% if mm == month %}selected{% endif %}>Tháng {{ mm[5:7] }}/{{ mm[0:4] }}</option>
+      {% endfor %}
+    </select>
+    <a class="pill tab off" href="/admin/thang/{{ next_m }}{% if n != 12 %}?n={{ n }}{% endif %}">Tháng sau ▶</a>
+    <span class="muted">{{ daily.rows | length }} dòng · {{ daily.totals.n }} ca · {{ daily.totals.hours }} giờ · {{ daily.totals.km }} km</span>
+  </div>
+  <div class="scroll">
+  <table>
+    <tr>
+      <th>Ngày</th><th>Tài xế</th><th>Ca</th><th>Giờ chạy</th><th>Khung giờ</th><th>Km</th>
+      <th>App ròng</th><th>Thưởng ngày</th><th>Hỗ trợ tuần</th><th>Chạy ngoài</th><th>Khoán</th>
+      <th>Thầy nhận</th><th>Tài xế nhận</th><th>Phạt nguội</th><th></th>
+    </tr>
+    {% for r in daily.rows %}
+    <tr>
+      <td><b>{{ r.ddm }}</b><div class="muted">{{ r.wd }}</div></td>
+      <td>{{ r.driver_name }}</td>
+      <td class="num">{{ r.n }}</td>
+      <td class="num">{{ r.hours }}h</td>
+      <td class="muted">{% if r.start %}{{ r.start.strftime('%H:%M') }}–{% if r.end %}{{ r.end.strftime('%H:%M') }}{% else %}đang chạy{% endif %}{% else %}—{% endif %}</td>
+      <td class="num">{{ r.km }}</td>
+      <td class="num">{{ r.net | vnd }}</td>
+      <td class="num">{{ r.bonus | vnd }}</td>
+      <td class="num">{{ r.support | vnd }}</td>
+      <td class="num">{{ r.outside | vnd }}</td>
+      <td class="num">{% if r.flat %}{{ r.flat | vnd }}{% else %}—{% endif %}</td>
+      <td class="num good">{{ r.owner | vnd }}</td>
+      <td class="num">{{ r.driver | vnd }}</td>
+      <td class="num">{% if r.fines %}<span style="color:#a11;font-weight:700">{{ r.fines | vnd }}</span>{% else %}—{% endif %}</td>
+      <td>{% if r.edit_shifts %}<a class="editbtn" href="#m{{ loop.index }}" title="Sửa số của ngày này"
+            onclick="document.getElementById('m{{ loop.index }}').classList.add('show');return false;">✏️</a>{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="15" class="muted">Tháng này chưa có ca nào được kết thúc.</td></tr>
+    {% endfor %}
+    {% if daily.rows %}
+    <tr class="total">
+      <td>TỔNG</td><td></td>
+      <td class="num">{{ daily.totals.n }}</td>
+      <td class="num">{{ daily.totals.hours }}h</td>
+      <td></td>
+      <td class="num">{{ daily.totals.km }}</td>
+      <td class="num">{{ daily.totals.net | vnd }}</td>
+      <td class="num">{{ daily.totals.bonus | vnd }}</td>
+      <td class="num">{{ daily.totals.support | vnd }}</td>
+      <td class="num">{{ daily.totals.outside | vnd }}</td>
+      <td class="num">{{ daily.totals.flat | vnd }}</td>
+      <td class="num">{{ daily.totals.owner | vnd }}</td>
+      <td class="num">{{ daily.totals.driver | vnd }}</td>
+      <td class="num">{{ daily.totals.fines | vnd }}</td>
+      <td></td>
+    </tr>
+    {% endif %}
+  </table>
+  </div>
+  <div class="muted" style="margin-top:8px">Mỗi dòng = 1 ngày × 1 tài xế (mới nhất ở trên). Bấm <b>✏️</b> ở cuối dòng để sửa số của ngày đó ngay tại đây (số tiền của ca; số "cả ngày" tự đồng bộ theo).</div>
+
+  {% for r in daily.rows %}{% if r.edit_shifts %}
+  <div class="modal" id="m{{ loop.index }}" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="mbox">
+      <div class="mhead"><span>✏️ {{ r.ddm }} · {{ r.driver_name }}</span>
+        <a href="#" onclick="this.closest('.modal').classList.remove('show');return false;">✕</a></div>
+      {% for sh in r.edit_shifts %}
+      <form class="ef" method="post" action="/admin/sua/{{ sh.shift_id }}">
+        <input type="hidden" name="inline" value="1">
+        <input type="hidden" name="return" value="/admin/thang/{{ month }}{% if n != 12 %}?n={{ n }}{% endif %}">
+        <div class="ehead">Ca #{{ sh.shift_id }} · {{ sh.shm }}{% if r.n > 1 %} · ngày có {{ r.n }} ca{% endif %}</div>
+        <div class="egrid">
+          <label>App ròng<input name="rd_{{ sh.rd_id }}_net_part" value="{{ sh.net_part }}" inputmode="numeric" autocomplete="off"></label>
+          <label>Thưởng<input name="rd_{{ sh.rd_id }}_bonus_part" value="{{ sh.bonus_part }}" inputmode="numeric" autocomplete="off"></label>
+          <label>Chạy ngoài<input name="rd_{{ sh.rd_id }}_outside" value="{{ sh.outside_amount }}" inputmode="numeric" autocomplete="off"></label>
+        </div>
+        <label class="ereason">Lý do (không bắt buộc)
+          <input name="reason" placeholder="vd: tài xế khai sai số thưởng…" autocomplete="off"></label>
+        <button type="submit">Lưu</button>
+        <div style="margin-top:8px;font-size:12px"><a href="/admin/sua/{{ sh.shift_id }}" style="color:#0b7a4d">Sửa chi tiết (giờ vào/ra, ODO, ghi chú) →</a></div>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}{% endfor %}
+</div>
+
+<div class="card">
+  <h3>Chi tiết theo từng tài xế</h3>
+  <div class="scroll">
+  <table>
+    <tr>
+      <th>Tháng</th><th>Tài xế</th><th>Ca</th><th>Km</th>
+      <th>Doanh thu tính chia</th><th>Tài xế được hưởng</th><th>Thầy nhận</th>
+      <th>Đã trả</th><th>Còn nợ</th><th>Phạt nguội (tự chịu)</th>
+    </tr>
+    {% for s in stats %}
+      {% for d in s.drivers %}
+      <tr>
+        <td>{% if loop.first %}<b>{{ s.label }}</b>{% endif %}</td>
+        <td>{{ d.full_name }}</td>
+        <td class="num">{{ d.shifts }}</td>
+        <td class="num">{{ d.km }}</td>
+        <td class="num">{{ d.gross_shared | vnd }}</td>
+        <td class="num good">{{ (d.driver_kept + d.driver_share) | vnd }}</td>
+        <td class="num">{{ d.owner_share | vnd }}</td>
+        <td class="num">{{ d.paid | vnd }}</td>
+        <td class="num">{% if d.receivable %}{{ d.receivable | vnd }}{% else %}0{% endif %}</td>
+        <td class="num">{% if d.fines %}{{ d.fines | vnd }}{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    {% else %}
+      <tr><td colspan="10" class="muted">Chưa có dữ liệu.</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+  <div class="muted" style="margin-top:8px">“Còn nợ” = phần thầy phải thu của tài xế trong tháng đó sau khi trừ số tiền tài xế đã trả.</div>
+</div>
+
+</div>
+</body></html>

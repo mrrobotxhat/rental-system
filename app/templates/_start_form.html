@@ -1,0 +1,74 @@
+{# ────────────────────────────────────────────────────────────────
+   FORM BẮT ĐẦU CA — dùng chung. Cần: start_url, open_shift (để hiện km đầu)
+   ──────────────────────────────────────────────────────────────── #}
+<div class="card">
+  <h3>▶️ Bắt đầu ca mới</h3>
+  <form method="post" action="{{ start_url }}" enctype="multipart/form-data" id="startForm">
+    <label>Chạy hình thức nào?</label>
+    <div class="seg2">
+      <label class="on" data-v="app">
+        <input type="radio" name="mode" value="app" checked>
+        <span><b>Chạy app</b><br><small>chia 50/50 doanh thu</small></span>
+      </label>
+      <label data-v="flat">
+        <input type="radio" name="mode" value="flat">
+        <span><b>Thuê khoán ngày</b><br><small>đã trả tiền thuê</small></span>
+      </label>
+    </div>
+
+    <label style="margin-top:12px">Số km đầu ca (đồng hồ)</label>
+    <input name="odo_start" type="text" inputmode="numeric" autocomplete="off" required
+           class="js-odo" placeholder="VD: 24580">
+    <div class="muted" style="margin:-2px 0 8px">Gõ 24580 hoặc 24.580 đều được.</div>
+
+    <input type="hidden" name="lat" id="lat"><input type="hidden" name="lng" id="lng">
+    <button type="submit" id="startBtn">BẮT ĐẦU CA</button>
+    <div class="muted" id="geo" style="margin-top:8px">Đang lấy vị trí GPS…</div>
+  </form>
+</div>
+
+<style>
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+.seg2 label{margin:0;border:1px solid #cfdedc;border-radius:12px;padding:11px 8px;text-align:center;
+            cursor:pointer;background:#fff;font-weight:700;font-size:13.5px;line-height:1.35;display:block}
+.seg2 label small{font-weight:500;color:#647a71}
+.seg2 input{display:none}
+.seg2 label.on{border-color:#0a8f5b;background:#eafaf0;color:#0b7a4d}
+</style>
+
+<script>
+(function(){
+  var seg = document.querySelector('.seg2');
+  if (!seg) return;
+  seg.querySelectorAll('input[name=mode]').forEach(function(r){
+    r.addEventListener('change', function(){
+      seg.querySelectorAll('label').forEach(function(l){ l.classList.toggle('on', l.dataset.v === r.value); });
+    });
+  });
+  var form = document.getElementById('startForm');
+  form.querySelectorAll('input[type=file][accept*="image"]').forEach(function(inp){
+    inp.addEventListener('change', function(){ /* nén ảnh do trang chính xử lý */ });
+  });
+  form.addEventListener('submit', function(ev){
+    var odo = form.querySelector('input[name=odo_start]');
+    var d = String(odo.value || '').replace(/[^0-9]/g, '');
+    if (!d) { ev.preventDefault(); alert('Chưa nhập số km đầu ca.'); return false; }
+    var mode = form.querySelector('input[name=mode]:checked');
+    var btn = document.getElementById('startBtn');
+    if (!confirm('Bắt đầu ca?\nODO đầu: ' + Number(d).toLocaleString('vi-VN')
+                 + ' km\nHình thức: ' + (mode && mode.value === 'flat' ? 'Thuê khoán ngày' : 'Chạy app'))) {
+      ev.preventDefault(); return false;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = 'Đang gửi…'; }
+    return true;
+  });
+})();
+if (navigator.geolocation) {
+  navigator.geolocation.getCurrentPosition(
+    function(p){ document.getElementById('lat').value = p.coords.latitude.toFixed(7);
+                 document.getElementById('lng').value = p.coords.longitude.toFixed(7);
+                 document.getElementById('geo').textContent = '✓ Đã lấy GPS'; },
+    function(e){ document.getElementById('geo').textContent = 'Không lấy được GPS (vẫn điểm danh được)'; },
+    {enableHighAccuracy:true, timeout:8000});
+}
+</script>

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhập liệu</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f8f7;color:#14261f;font-size:14.5px}
+header{background:#0b3d2c;color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:9}
+header b{font-size:16px}
+header a{color:#cfe3da;font-size:13px}
+.wrap{max-width:760px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #dbe7e1;border-radius:14px;padding:14px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:15px;color:#0b3d2c}
+label{display:block;font-size:12px;color:#4b6a5e;font-weight:600;margin-bottom:3px}
+input,select{width:100%;padding:10px 11px;border:1px solid #cfdedc;border-radius:9px;font-size:14.5px;background:#fff}
+button{padding:11px 18px;border:0;border-radius:10px;background:#0a8f5b;color:#fff;font-weight:700;font-size:14.5px;cursor:pointer}
+button.sm{padding:6px 12px;font-size:13px}
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;align-items:end;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{padding:7px 6px;border-bottom:1px solid #eef3f1;text-align:left}
+th{color:#4b6a5e;font-size:12px;background:#fafcfb}
+.ok{background:#e8f5ef;border:1px solid #b7dccb;color:#0b7a4d;padding:10px 12px;border-radius:9px;font-size:13.5px;margin-bottom:12px}
+.err{background:#fde8e8;border:1px solid #f5c2c2;color:#a11;padding:10px 12px;border-radius:9px;font-size:13.5px;margin-bottom:12px}
+.muted{color:#6b7f77;font-size:12.5px}
+.pill{display:inline-block;background:#e8f5ef;color:#0a8f5b;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:700}
+</style></head><body>
+<header>
+  <b>📝 Nhập liệu</b>
+  <span style="font-size:13px">
+    <span style="color:#cfe3da">{{ user.username }} · {{ role_label }}</span>
+    {% if user.role == 'owner' %}&nbsp;·&nbsp;<a href="/admin">Trang quản trị</a>{% endif %}
+    &nbsp;·&nbsp;<a href="/admin/password">Đổi mật khẩu</a>
+    &nbsp;·&nbsp;<a href="/admin/logout">Đăng xuất</a>
+  </span>
+</header>
+<div class="wrap">
+
+{% if request.query_params.get('msg') %}<div class="ok">✓ {{ request.query_params.get('msg') }}</div>{% endif %}
+{% if request.query_params.get('err') %}<div class="err">{{ request.query_params.get('err') }}</div>{% endif %}
+
+<div class="card">
+  <h3>📊 Ghi doanh thu ca</h3>
+  <form method="post" action="/nhap-lieu/revenue">
+    <div class="form-row">
+      <div><label>Tài xế</label><select name="driver_id">
+        {% for d in drivers %}<option value="{{ d.id }}">{{ d.full_name }}
+          {%- if open_map.get(d.id) %} (đang có ca mở {{ open_map[d.id].started_at.strftime('%H:%M') }}){% endif %}</option>{% endfor %}
+      </select></div>
+      <div><label>Thu nhập ròng (đ)</label><input type="number" name="app_net_income" required inputmode="numeric" placeholder="VD: 434130"></div>
+      <div><label>Thưởng dự kiến (đ)</label><input type="number" name="app_bonus" value="0" inputmode="numeric"></div>
+      <div><label>Chạy ngoài (đ)</label><input type="number" name="outside_amount" value="0" inputmode="numeric"></div>
+      <div><label>Số km ca</label><input type="number" name="km" value="0" inputmode="numeric"></div>
+      <div><label>Giờ bắt đầu <span class="muted">(chỉ khi không có ca mở)</span></label><input type="time" name="start_time"></div>
+      <div><button type="submit">Ghi doanh thu</button></div>
+    </div>
+    <div class="muted">Tài xế <b>đang có ca mở</b> → ghi vào ca đó và kết thúc ca. Không có ca mở → nhập giờ bắt đầu để tạo ca.</div>
+  </form>
+</div>
+
+<div class="card">
+  <h3>🎁 Thưởng theo tháng (Xanh SM trả cuối tháng)</h3>
+  <form method="post" action="/nhap-lieu/bonus">
+    <div class="form-row">
+      <div><label>Tài xế</label><select name="driver_id">
+        {% for d in drivers %}<option value="{{ d.id }}">{{ d.full_name }}</option>{% endfor %}</select></div>
+      <div><label>Tháng</label><input type="month" name="month" value="{{ today[:7] }}"></div>
+      <div><label>Số tiền thưởng (đ)</label><input type="number" name="amount" required step="1000" placeholder="VD: 1500000"></div>
+      <div><label>Chương trình</label><input name="program" placeholder="VD: Mùa đông xanh"></div>
+      <div><label>Ghi chú</label><input name="note" placeholder="Thưởng bổ sung cuối tháng"></div>
+      <div><button type="submit">Ghi thưởng</button></div>
+    </div>
+    <div class="muted">Thưởng được ghi ở trạng thái <b>chờ duyệt</b> — chủ xe duyệt xong mới cộng vào chốt tháng (chia 50/50).</div>
+  </form>
+</div>
+
+<div class="card">
+  <h3>💰 Ghi nhận tài xế trả tiền</h3>
+  <form method="post" action="/admin/payment">
+    <div class="form-row">
+      <div><label>Tài xế</label><select name="driver_id">
+        {% for d in drivers %}<option value="{{ d.id }}">{{ d.full_name }}</option>{% endfor %}</select></div>
+      <div><label>Số tiền (đ)</label><input type="number" name="amount" required step="50000" placeholder="VD: 2000000"></div>
+      <div><label>Ngày</label><input type="date" name="paid_on" value="{{ today }}" required></div>
+      <div><label>Hình thức</label><select name="method"><option value="cash">Tiền mặt</option><option value="bank">Chuyển khoản</option></select></div>
+      <div><button type="submit">Ghi</button></div>
+    </div>
+  </form>
+  {% if recent %}
+  <table><tr><th>Ngày</th><th>Tài xế</th><th>Số tiền</th><th>Hình thức</th></tr>
+    {% for p in recent %}<tr><td>{{ p.paid_on.strftime('%d/%m/%Y') }}</td><td>{{ p.full_name }}</td>
+      <td>{{ p.amount | vnd }} đ</td><td>{{ 'Tiền mặt' if p.method=='cash' else 'Chuyển khoản' }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3>🚨 Ghi phạt nguội</h3>
+  <form method="post" action="/admin/fine">
+    <div class="form-row">
+      <div><label>Thời điểm vi phạm</label><input type="datetime-local" name="violated_at" required></div>
+      <div><label>Số tiền (đ)</label><input type="number" name="amount" required step="50000"></div>
+      <div><label>Lỗi</label><input name="violation" placeholder="VD: vượt đèn đỏ"></div>
+      <div><label>Địa điểm</label><input name="location"></div>
+      <div><button type="submit">Ghi nhận</button></div>
+    </div>
+    <input type="hidden" name="vehicle_id" value="{{ vehicle.id if vehicle else 1 }}">
+    <div class="muted">Hệ thống tự gán tài xế theo giờ khách thuê / ca chạy.</div>
+  </form>
+</div>
+
+<div class="card">
+  <h3>📅 Đặt ngày khoán (khách thuê full ngày)</h3>
+  <form method="post" action="/admin/dayplan">
+    <input type="hidden" name="vehicle_id" value="{{ vehicle.id if vehicle else 1 }}">
+    <div class="form-row">
+      <div><label>Ngày</label><input type="date" name="day" value="{{ today }}" required></div>
+      <div><label>Loại</label><select name="day_type">
+        <option value="flat">Khoán full ngày</option>
+        <option value="share50">Chia 50/50</option>
+        <option value="off">Xe nghỉ</option></select></div>
+      <div><label>Giá khoán (đ)</label><input type="number" name="flat_fee" value="600000" step="50000"></div>
+      <div><label>Tài xế</label><select name="flat_driver_id">
+        {% for d in drivers %}<option value="{{ d.id }}">{{ d.full_name }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="form-row">
+      <div><label>Khách thuê từ</label><input type="time" name="rental_from" value="06:00"></div>
+      <div><label>đến</label><input type="time" name="rental_to" value="22:00"></div>
+      <div><label>Tên khách</label><input name="rental_customer" placeholder="VD: anh Hùng"></div>
+      <div><label>SĐT khách</label><input name="rental_phone"></div>
+      <div><label>Hình thức thu</label><select name="flat_paid_method">
+        <option value="cash">Tiền mặt</option><option value="bank">Chuyển khoản</option></select></div>
+      <div><label style="display:flex;gap:6px;align-items:center;height:38px">
+        <input type="checkbox" name="flat_paid" checked style="width:auto"> Đã thu ngay</label></div>
+      <div><button type="submit">Lưu</button></div>
+    </div>
+  </form>
+  {% if plans %}
+  <table><tr><th>Ngày</th><th>Loại</th><th>Giờ thuê</th><th>Khách</th><th>Khoán</th></tr>
+    {% for p in plans %}<tr>
+      <td>{{ p.day.strftime('%d/%m') }}</td>
+      <td>{{ 'Khoán' if p.day_type=='flat' else ('Chia 50/50' if p.day_type=='share50' else 'Nghỉ') }}</td>
+      <td>{% if p.rental_start %}{{ p.rental_start.strftime('%H:%M') }}–{{ p.rental_end.strftime('%H:%M') }}{% else %}—{% endif %}</td>
+      <td>{{ p.rental_customer or '—' }}</td>
+      <td>{{ p.flat_fee | vnd }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+</div>
+
+<div class="muted" style="text-align:center;padding:8px 0 24px">
+  Tài khoản nhập liệu không xem được doanh thu &amp; công nợ. Cần số liệu chi tiết, liên hệ chủ xe.
+</div>
+</div></body></html>

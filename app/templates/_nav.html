@@ -1,0 +1,50 @@
+{# Thanh điều hướng dùng chung cho mọi trang quản trị.
+   Template gọi: {% set active = 'today'|'thang' %} rồi {% include "_nav.html" %}
+   Biến tùy chọn: month (YYYY-MM) để giữ tháng khi chuyển trang. #}
+<style>
+.nvwrap{position:sticky;top:0;z-index:40;background:#fff;border-bottom:1px solid #e2ece7}
+.nvtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px 7px}
+.nvbrand{font-weight:800;color:#0b3d2c;font-size:15.5px;line-height:1.15;text-decoration:none}
+.nvbrand small{display:block;font-weight:500;color:#647a71;font-size:11.5px;margin-top:2px}
+.nvmore{position:relative}
+.nvmore>summary{list-style:none;cursor:pointer;width:38px;height:38px;border-radius:11px;border:1px solid #dbe7e1;background:#f4f7f5;display:flex;align-items:center;justify-content:center;font-size:19px;color:#0b3d2c}
+.nvmore>summary::-webkit-details-marker{display:none}
+.nvmenu{position:absolute;right:0;top:44px;background:#fff;border:1px solid #dbe7e1;border-radius:13px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:6px;min-width:196px;z-index:60}
+.nvmenu a{display:block;padding:10px 12px;border-radius:9px;text-decoration:none;color:#12251e;font-size:14px}
+.nvmenu a:active{background:#eef4f1}
+.nvtabs{display:flex;gap:6px;overflow-x:auto;padding:0 12px 9px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.nvtabs::-webkit-scrollbar{display:none}
+.nvtabs a{flex:0 0 auto;padding:8px 14px;border-radius:999px;text-decoration:none;font-size:13.5px;font-weight:700;color:#0b7a4d;background:#eef4f1;white-space:nowrap}
+.nvtabs a.on{background:#0a8f5b;color:#fff}
+.nvsub{display:flex;gap:6px;overflow-x:auto;padding:9px 13px;background:#f4f8f6;border-top:1px solid #e6efea;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.nvsub::-webkit-scrollbar{display:none}
+.nvsub a{flex:0 0 auto;padding:6px 12px;border-radius:9px;text-decoration:none;font-size:12.5px;font-weight:700;color:#4b6a5e;background:#fff;border:1px solid #dbe7e1;white-space:nowrap}
+.nvsub a.on{background:#e3f4ec;color:#0b6b46;border-color:#0a8f5b}
+</style>
+
+<div class="nvwrap">
+  <div class="nvtop">
+    <a class="nvbrand" href="/admin">🚗 Quản trị xe
+      <small>{{ nv_sub | default('Cho thuê xe · 30A-12345') }}</small></a>
+    <details class="nvmore">
+      <summary title="Thêm">⋯</summary>
+      <div class="nvmenu">
+        <a href="/admin/users">👥 Người dùng</a>
+        <a href="/nhap-lieu">✍️ Trang nhập liệu</a>
+        <a href="/admin/logout">↩︎ Đăng xuất</a>
+      </div>
+    </details>
+  </div>
+  <nav class="nvtabs">
+    <a href="/admin" class="{% if active == 'today' %}on{% endif %}">🏠 Hôm nay</a>
+    <a href="/admin/thang{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'thang' %}on{% endif %}">📅 Tháng</a>
+  </nav>
+  {% if active in ('thang', 'anh', 'thuong', 'sua') %}
+  <nav class="nvsub">
+    <a href="/admin/thang{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'thang' %}on{% endif %}">📊 Tổng quan</a>
+    <a href="/admin/anh{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'anh' %}on{% endif %}">🖼 Ảnh</a>
+    <a href="/admin/thuong{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'thuong' %}on{% endif %}">💰 Thưởng</a>
+    <a href="/admin/sua{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'sua' %}on{% endif %}">✏️ Sửa ca</a>
+  </nav>
+  {% endif %}
+</div>

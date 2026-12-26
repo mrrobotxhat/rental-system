@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ảnh vận doanh theo ca · Cho thuê xe</title>
+<style>
+:root{--g:#0a8f5b;--g2:#0b7a4d;--bg:#f6f8f7;--line:#dbe7e1}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:#14261f;font-size:14.5px}
+header{background:#0b3d2c;color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:9;gap:8px;flex-wrap:wrap}
+header b{font-size:16px}
+header a{color:#fff;text-decoration:underline}
+.wrap{padding:14px;max-width:1100px;margin:0 auto}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.pill{display:inline-block;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;background:#eef2f0;color:#4b6a5e;text-decoration:none}
+select{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:13px}
+.card.no{background:#fffdf6;border-color:#f0c86b}
+.card.bad{background:#fffafa;border-color:#e0a0a0}
+.ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:1px solid #eef3f1;padding-bottom:8px}
+.ch .t{font-weight:800;font-size:15px;color:#0b3d2c}
+.ch .d{font-size:12.5px;color:#4b6a5e;margin-top:2px}
+.badge{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:#e8f5ef;color:#0b7a4d;border:1px solid #b7dccb;margin-left:4px}
+.badge.w{background:#fff3d6;color:#8a5b00;border-color:#f0c86b}
+.badge.b{background:#fde8e8;color:#a11;border-color:#f5c2c2}
+.money{display:flex;gap:7px;flex-wrap:wrap;margin:9px 0 0}
+.chip{background:#f2f7f4;border:1px solid #dbe7e1;border-radius:9px;padding:5px 9px;font-size:12.5px}
+.chip b{color:#0b3d2c}
+.chip.own{background:#eef6ff;border-color:#cfe1f5}
+.chip.drv{background:#fdf3ff;border-color:#ecd6f5}
+.note{font-size:12.5px;line-height:1.5;border-radius:10px;padding:8px 10px;margin-top:9px}
+.note.b{background:#fde8e8;border:1px solid #f5c2c2;color:#a11}
+.note.w{background:#fff4e5;border:1px solid #f0b429;color:#8a5b00}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:11px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}}
+.slot{border:1px solid #e6eeea;border-radius:11px;overflow:hidden;background:#fbfdfc}
+.slot .lb{font-size:11px;font-weight:800;color:#fff;padding:4px 8px}
+.slot .body{padding:6px;min-height:104px;display:flex;align-items:center;justify-content:center}
+.slot img{width:100%;height:104px;object-fit:cover;border-radius:7px;cursor:zoom-in;display:block;background:#eef2f0}
+.slot .none{font-size:11.5px;color:#9aaca4;text-align:center}
+.slot form{margin:0;width:100%;display:flex;flex-direction:column;gap:5px;align-items:stretch}
+.slot input[type=file]{font-size:10px;width:100%}
+.slot button{background:var(--g);color:#fff;border:0;border-radius:7px;padding:4px 6px;font-size:11.5px;font-weight:800;cursor:pointer}
+.empty{color:#6b7f77;font-size:13.5px;line-height:1.5}
+#lb{position:fixed;inset:0;background:rgba(6,20,14,.94);display:none;align-items:center;justify-content:center;z-index:99;padding:12px}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:92vh;border-radius:8px}
+#lb .x{position:absolute;top:12px;right:16px;color:#fff;font-size:26px;font-weight:700;background:none;border:0;cursor:pointer}
+.daycmp{margin:8px 0 4px;display:grid;gap:6px}
+.dcmp{border:1px solid #e6eeea;border-radius:10px;padding:8px 10px;font-size:12.5px;background:#fbfdfc;
+      display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.dcmp.bad{border-color:#f2c2bd;background:#fffafa}
+.card.focus{outline:3px solid #0a8f5b;outline-offset:2px}
+</style></head><body>
+{% set active = 'anh' %}
+{% include "_nav.html" %}
+<div class="wrap">
+
+{% if request.query_params.get('ok') %}<div class="note" style="background:#e8f5ef;border:1px solid #b7dccb;color:#0b7a4d">✓ {{ request.query_params.get('ok') }}</div>{% endif %}
+{% if request.query_params.get('err') %}<div class="note b">⚠️ {{ request.query_params.get('err') }}</div>{% endif %}
+
+<div class="filters">
+  <a class="pill" href="/admin/anh/{{ prev_m }}">◀ Tháng trước</a>
+  <form method="get" style="margin:0">
+    <select name="m" onchange="this.form.submit()">
+      {% for mm in months_dd %}
+        <option value="{{ mm }}" {% if mm == month %}selected{% endif %}>Tháng {{ mm[5:7] }}/{{ mm[0:4] }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  <a class="pill" href="/admin/anh/{{ next_m }}">Tháng sau ▶</a>
+  <span style="font-size:12.5px;color:#4b6a5e">
+    <b>{{ data.n_shifts }} ca</b> · <b>{{ data.total }} ảnh</b>
+    {% if data.n_missing %}· <span style="color:#8a5b00"><b>{{ data.n_missing }} ca chưa có ảnh</b></span>{% endif %}
+    {% if data.n_flag %}· <span style="color:#a11"><b>{{ data.n_flag }} ca cần kiểm tra</b></span>{% endif %}
+  </span>
+</div>
+
+{% for s in data.shifts %}
+<div class="card {% if s.n_photos == 0 %}no{% elif s.mismatch %}bad{% endif %}" id="shift-{{ s.shift_id }}" data-shift="{{ s.shift_id }}">
+  <div class="ch">
+    <div>
+      <span class="t">Ca #{{ s.shift_id }}</span>
+      <span class="badge {% if s.n_photos == 0 %}w{% endif %}">{{ s.n_photos }}/{{ s.n_slots }} ảnh</span>
+      {% if s.mismatch %}<span class="badge b">cần kiểm tra</span>{% endif %}
+      {% if s.status == 'open' %}<span class="badge w">đang mở</span>{% endif %}
+      <div class="d">{{ s.ddm }} ({{ s.wd }}) · {{ s.start_hm }}–{{ s.end_hm }} · {{ s.driver }} · {{ s.hours }}h · {{ s.km }} km</div>
+    </div>
+  </div>
+
+  <div class="money">
+    <span class="chip">App ròng <b>{{ "{:,}".format(s.net).replace(",", ".") }} đ</b></span>
+    <span class="chip">Thưởng <b>{{ "{:,}".format(s.bonus).replace(",", ".") }} đ</b></span>
+    {% if s.support %}<span class="chip">Hỗ trợ tuần <b>{{ "{:,}".format(s.support).replace(",", ".") }} đ</b></span>{% endif %}
+    {% if s.outside %}<span class="chip">Chạy ngoài <b>{{ "{:,}".format(s.outside).replace(",", ".") }} đ</b></span>{% endif %}
+    {% if s.mode == 'flat' %}
+      <span class="chip own">Thầy nhận <b>{{ "{:,}".format(s.owner).replace(",", ".") }} đ</b> · khoán {{ "{:,}".format(s.flat_fee).replace(",", ".") }} đ</span>
+    {% else %}
+      <span class="chip own">Thầy <b>{{ "{:,}".format(s.owner).replace(",", ".") }} đ</b></span>
+      <span class="chip drv">Tài xế <b>{{ "{:,}".format(s.driver_share).replace(",", ".") }} đ</b></span>
+    {% endif %}
+  </div>
+
+  {% if s.days %}
+  <div class="daycmp">
+    {% for x in s.days %}
+    <div class="dcmp {% if x.mismatch %}bad{% endif %}" id="day-{{ x.day }}">
+      <b>Ngày {{ x.ddm }}</b>
+      <span class="muted">Khai: {{ x.net_cum | vnd }} đ ròng{% if x.bonus_cum %} · thưởng {{ x.bonus_cum | vnd }} đ{% endif %}</span>
+      <span class="muted">Máy đọc:
+        {% if x.ocr_net is not none %}{{ x.ocr_net | vnd }} đ{% else %}<i>không đọc chắc</i>{% endif %}
+        {% if x.ocr_bonus is not none %} · thưởng {{ x.ocr_bonus | vnd }} đ{% endif %}
+      </span>
+      {% if x.mismatch %}<span class="badge b">lệch — xem tay</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if s.mismatch %}
+    <div class="note b">
+      Ảnh thu nhập không đọc được số tiền hoặc lệch số — khai <b>{{ "{:,}".format(s.net).replace(",", ".") }} đ</b>{% if s.ocr_net is not none %}, ảnh ghi <b>{{ "{:,}".format(s.ocr_net).replace(",", ".") }} đ</b>{% endif %}.
+      Thầy xem ảnh bên dưới rồi tải lên ảnh đúng nếu cần.
+    </div>
+  {% endif %}
+  {% if s.n_photos == 0 %}
+    <div class="note w">Ca này chưa có ảnh nào. Thầy có thể đính kèm hộ ngay bên dưới, hoặc nhắc tài xế gửi ảnh.</div>
+  {% endif %}
+
+  <div class="grid">
+    {% for sl in s.slots %}
+    <div class="slot">
+      <div class="lb" style="background:{{ sl.color }}">{{ sl.label }}</div>
+      <div class="body">
+        {% if sl.fname %}
+          <img src="/admin/anh-file/{{ sl.fname }}" alt="{{ sl.label }}" loading="lazy"
+               onclick="zoom('/admin/anh-file/{{ sl.fname }}')">
+        {% else %}
+          <form method="post" action="/admin/anh/upload" enctype="multipart/form-data">
+            <input type="hidden" name="shift_id" value="{{ s.shift_id }}">
+            <input type="hidden" name="loai" value="{{ 'income' if sl.fld == 'app_photo' else ('bonus' if sl.fld == 'bonus_photo' else ('start' if sl.fld == 'start_photo' else 'end')) }}">
+            <div class="none">— thiếu ảnh —</div>
+            <input type="file" name="photo" accept="image/*" required>
+            <button type="submit">Tải lên</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty">
+    Tháng {{ month[5:7] }}/{{ month[0:4] }} <b>chưa có ca nào</b>.<br>
+    Ảnh chỉ được lưu khi tài xế đính kèm lúc vào ca / kết thúc ca / gửi ảnh thu nhập.
+  </div>
+</div>
+{% endfor %}
+
+</div>
+<div id="lb" onclick="this.classList.remove('on')">
+  <button class="x" onclick="document.getElementById('lb').classList.remove('on')">×</button>
+  <img id="lbi" src="" alt="">
+</div>
+<script>
+function zoom(url){
+  document.getElementById('lbi').src = url;
+  document.getElementById('lb').classList.add('on');
+  return false;
+}
+document.addEventListener('keydown', e => { if(e.key === 'Escape') document.getElementById('lb').classList.remove('on'); });
+</script>
+<script>
+(function(){
+  var fid = {{ focus_shift or 0 }};
+  if (!fid) return;
+  var el = document.getElementById('shift-' + fid);
+  if (!el) return;
+  el.classList.add('focus');
+  el.scrollIntoView({block: 'start', behavior: 'smooth'});
+})();
+</script>
+</body></html>

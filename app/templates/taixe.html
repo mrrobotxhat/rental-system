@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#0a8f5b">
+<title>Thu nhập của tôi · {{ d.full_name }}</title>
+<style>
+:root{--g:#0a8f5b;--g2:#0b7a4d;--bg:#f6f8f7;--line:#dbe7e1;--ink:#14261f}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:linear-gradient(135deg,#0a8f5b,#086e46);color:#fff;padding:12px 16px;position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header b{font-size:16px}
+header .sub{font-size:11.5px;opacity:.85;margin-top:2px}
+header a{color:#fff;font-size:12px;text-decoration:none;background:rgba(255,255,255,.18);padding:7px 10px;border-radius:9px}
+.wrap{padding:14px;max-width:680px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.hero{background:linear-gradient(135deg,#0a8f5b,#0a7a4f);color:#fff;border:0}
+.hero .lb{font-size:12.5px;opacity:.92}
+.hero .big{font-size:30px;font-weight:800;letter-spacing:-.5px;margin:2px 0 4px;color:#fff}
+.hero .note{color:rgba(255,255,255,.85);font-size:12px}
+.hero .split{display:flex;gap:10px;margin-top:11px}
+.hero .split div{flex:1;background:rgba(255,255,255,.15);border-radius:11px;padding:9px 11px}
+.hero .split .t{font-size:11px;opacity:.92}
+.hero .split .v{font-size:16px;font-weight:800;margin-top:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#fbfdfc;border:1px solid #eaf1ee;border-radius:11px;padding:10px 11px}
+.stat .t{font-size:11.5px;color:#6b7f77;font-weight:600}
+.stat .v{font-size:17px;font-weight:800;color:var(--g2);margin-top:3px}
+.stat .u{font-size:11px;color:#8ba49b;margin-top:1px}
+.big{font-size:26px;font-weight:800;color:var(--g2)}
+label{display:block;font-size:12.5px;color:#4b6a5e;margin:9px 0 4px;font-weight:600}
+input,select{width:100%;padding:12px;border:1px solid #cfdedc;border-radius:10px;font-size:16px;background:#fff}
+button{width:100%;padding:14px;border:0;border-radius:12px;font-size:16px;font-weight:700;color:#fff;background:var(--g);margin-top:14px}
+button:active{background:var(--g2)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.open{background:#fff8e6;border-color:#f0b429}
+.muted{color:#6b7f77;font-size:12.5px}
+.pill{display:inline-block;background:#e8f5ef;color:var(--g2);border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:8px 4px;border-bottom:1px solid #eef3f1;text-align:left}
+th{color:#4b6a5e;font-size:11.5px;font-weight:700}
+td.num,th.num{text-align:right}
+tr.today{background:#f2fbf6}
+tfoot td{font-weight:800;border-top:2px solid #eef3f1;border-bottom:0;padding-top:9px}
+.ok{background:#e8f5ef;border:1px solid #b7dccb;color:#0b7a4d;padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:13.5px}
+.err{background:#fff4e5;border:1px solid #f0b429;color:#8a5b00;padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:13.5px;line-height:1.45}
+.owe{background:linear-gradient(135deg,#fff6f4,#ffede9);border:1px solid #f3c1b8}
+.owe .big{color:#b3261e}
+.owe .big.zero{color:#0b7a4d}
+.pick{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:center;gap:10px;border:1.5px solid #dbe7e1;border-radius:12px;padding:11px 12px;cursor:pointer;margin:0;background:#fff}
+.opt.on{border-color:#0a8f5b;background:#f2fbf6;box-shadow:0 0 0 3px rgba(10,143,91,.08)}
+.opt input{width:auto;margin:0;accent-color:#0a8f5b}
+.opt .ic{font-size:20px}
+.opt b{font-size:14.5px;display:block;color:#14261f}
+.opt small{font-size:11.5px;color:#6b7f77;display:block;margin-top:1px}
+.chips{display:flex;gap:8px;margin-bottom:8px}
+.chip{width:auto;flex:1;padding:10px 0;border-radius:10px;border:1px solid #cfdedc;background:#fff;color:#0b7a4d;font-weight:700;font-size:13.5px;margin:0;cursor:pointer}
+.chip:active{background:#e8f5ef}
+</style></head><body>
+<header>
+  <div>
+    <b>{{ d.full_name }}</b>
+    <div class="sub">{{ vehicle.plate if vehicle else '' }} · chia {{ d.share_percent }}% doanh thu</div>
+  </div>
+  <a href="/logout">Đăng xuất</a>
+</header>
+<div class="wrap">
+
+{% if ok %}<div class="ok">✓ {{ ok }}</div>{% endif %}
+{% if err %}<div class="err">⚠️ {{ err }}</div>{% endif %}
+{% if sess_days_left is defined and sess_days_left is not none and sess_days_left <= 3 %}
+<div style="background:#fff5e3;border:1px solid #f0b429;color:#8a5b00;padding:11px 13px;border-radius:11px;
+            font-size:13px;line-height:1.5;margin-bottom:12px">
+  ⏰ Phiên đăng nhập còn <b>{{ sess_days_left }} ngày</b> — anh/chị bấm <b>Đăng xuất</b> rồi đăng nhập lại
+  để không bị gián đoạn lúc vào ca nhé.
+</div>
+{% endif %}
+
+<div class="card hero">
+  <div class="lb">Thu nhập của tôi hôm nay</div>
+  <div class="big">{{ inc.today_mine | vnd }} đ</div>
+  <div class="note">
+    {% if inc.today_n %}Doanh thu phát sinh {{ inc.today_gross | vnd }}đ · {{ ('%.1f' | format(inc.today_hours)).replace('.', ',') }} giờ
+      {%- if inc.today_flat %} · ngày thuê khoán{% else %} · chia {{ d.share_percent }}%{% endif %}
+    {% else %}Hôm nay chưa có ca nào{% endif %}
+  </div>
+  <div class="split">
+    <div><div class="t">Phần của tôi</div><div class="v">{{ inc.today_mine | vnd }}</div></div>
+    <div><div class="t">Phần chủ xe</div><div class="v">{{ (inc.today_gross - inc.today_mine) | vnd }}</div></div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Tháng {{ inc.month[5:7] }}/{{ inc.month[0:4] }} <span class="pill">{{ inc.n }} ca</span></h3>
+  <div class="grid">
+    <div class="stat"><div class="t">Tổng thu nhập của tôi</div><div class="v">{{ inc.month_mine | vnd }} đ</div><div class="u">theo hình thức từng ngày</div></div>
+    <div class="stat"><div class="t">Doanh thu phát sinh</div><div class="v">{{ inc.month_gross | vnd }} đ</div><div class="u">ròng + thưởng + ngoài</div></div>
+    <div class="stat"><div class="t">Tôi kiếm mỗi giờ</div><div class="v">{{ inc.per_hour | vnd }} đ</div><div class="u">{{ ('%.1f' | format(inc.hours)).replace('.', ',') }} giờ online</div></div>
+    <div class="stat"><div class="t">Tôi kiếm mỗi km</div><div class="v">{{ inc.per_km | vnd }} đ</div><div class="u">{{ inc.km }} km</div></div>
+  </div>
+  {% if bal.bonus %}
+  <div class="muted" style="margin-top:10px">🎁 Thưởng tháng đã duyệt: <b>{{ bal.bonus | vnd }}đ</b> — phần của tôi <b>{{ bal.bonus_own | vnd }}đ</b></div>
+  {% endif %}
+</div>
+
+<div class="card {% if bal.owe_total > 0 %}owe{% endif %}">
+  <h3>Còn phải trả chủ xe</h3>
+  <div class="big {% if bal.owe_total <= 0 %}zero{% endif %}">{{ bal.owe_total | vnd }} đ</div>
+  <div class="muted">
+    Tháng này: phần chủ xe {{ bal.share | vnd }}đ
+    {%- if bal.bonus %} + thưởng {{ (bal.bonus - bal.bonus_own) | vnd }}đ{% endif %}
+    − đã trả {{ bal.paid | vnd }}đ = <b>{{ bal.owe | vnd }}đ</b>
+  </div>
+  {%- if bal.owe_prev %}
+  <div class="muted" style="margin-top:6px;border-top:1px dashed #d8d8d8;padding-top:6px">
+    📅 <b>Nợ các tháng trước: {{ bal.owe_prev | vnd }}đ</b>
+    ({% for p in bal.prev_months %}tháng {{ p.month[5:7] }}/{{ p.month[0:4] }}: {{ p.due | vnd }}đ{% if not loop.last %} · {% endif %}{% endfor %})
+    — đã cộng vào số phải trả ở trên.
+  </div>
+  {%- endif %}
+  {%- if bal.fines %}
+  <div class="muted" style="margin-top:6px;border-top:1px dashed #d8d8d8;padding-top:6px">
+    🚨 <b>Phạt nguội {{ bal.fines | vnd }}đ</b> — tài xế tự chịu, tính riêng,
+    <b>không</b> trừ vào phần chia 50/50 và không ảnh hưởng thu nhập chủ xe.
+  </div>
+  {%- endif %}
+</div>
+
+<div class="card">
+  <h3>Từng ngày trong tháng</h3>
+  {% if inc.days %}
+  <table>
+    <tr><th>Ngày</th><th class="num">Ca</th><th class="num">Giờ</th><th class="num">Km</th>
+        <th class="num">Doanh thu</th><th class="num">Tôi hưởng</th><th class="num">Tôi/giờ</th></tr>
+    {% for x in inc.days %}
+    <tr {% if x.day == today %}class="today"{% endif %}>
+      <td><b>{{ x.day.strftime('%d/%m') }}</b>{% if x.day == today %} <span class="muted">nay</span>{% endif %}</td>
+      <td class="num">{{ x.n }}</td>
+      <td class="num">{{ ('%.1f' | format(x.hours)).replace('.', ',') }}</td>
+      <td class="num">{{ x.km }}</td>
+      <td class="num">{{ x.gross | vnd }}</td>
+      <td class="num"><b>{{ x.mine | vnd }}</b>{% if x.flat %}<div class="muted" style="font-size:10.5px">khoán</div>{% endif %}</td>
+      <td class="num">{{ x.per_hour | vnd }}</td>
+    </tr>
+    {% endfor %}
+    <tfoot>
+      <tr><td>Tổng</td><td class="num">{{ inc.n }}</td><td class="num">{{ ('%.1f' | format(inc.hours)).replace('.', ',') }}</td><td class="num">{{ inc.km }}</td>
+          <td class="num">{{ inc.month_gross | vnd }}</td><td class="num">{{ inc.month_mine | vnd }}</td>
+          <td class="num">{{ inc.per_hour | vnd }}</td></tr>
+    </tfoot>
+  </table>
+  {% else %}
+  <div class="muted">Chưa có ca nào trong tháng này.</div>
+  {% endif %}
+</div>
+
+{% if open_shift %}
+<div class="card open">
+  <h3>⏱️ Ca đang mở · {{ 'Thuê khoán' if open_shift.mode == 'flat' else 'Chạy app' }}</h3>
+  <div>Vào ca lúc <b>{{ open_shift.started_at.strftime('%H:%M · %d/%m/%Y') }}</b> · km đầu <b>{{ open_shift.odo_start }} km</b></div>
+</div>
+{% set close_url = '/taixe/close' %}
+{% set ocr_url = '/taixe/ocr-peek' %}
+{% include "_close_form.html" %}
+{% else %}
+{% set start_url = '/taixe/start' %}
+{% include "_start_form.html" %}
+{% endif %}
+<div class="card">
+  <h3>Các ca gần đây</h3>
+  {% if last_shifts %}
+  <table>
+    <tr><th>Ngày</th><th>Giờ</th><th class="num">Ròng</th><th class="num">Thưởng</th><th class="num">Ngoài</th></tr>
+    {% for s in last_shifts %}
+    <tr>
+      <td>{{ s.started_at.strftime('%d/%m') }}</td>
+      <td>{{ s.started_at.strftime('%H:%M') }}–{{ s.ended_at.strftime('%H:%M') if s.ended_at else '…' }}</td>
+      <td class="num">{{ s.app_net_income | vnd }}</td>
+      <td class="num">{{ s.app_bonus | vnd }}</td>
+      <td class="num">{{ s.outside_amount | vnd }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="muted">Chưa có ca nào.</div>{% endif %}
+</div>
+
+<div class="muted" style="text-align:center;padding:6px 0 22px">
+  Tài khoản: <b>{{ user.username }}</b> · quyền <b>Tài xế</b><br>
+  <a href="/taixe/password" style="color:#0a8f5b">Đổi mật khẩu</a>
+</div>
+</div>
+<script>
+// Tự thu nhỏ ảnh trước khi gửi: ảnh điện thoại 3-12MB → ~300KB (tránh bị chặn dung lượng, gửi nhanh hơn)
+(function(){
+  var MAX_SIDE = 1600, QUALITY = 0.85, SKIP_UNDER = 1200 * 1024;
+  function hint(input, text){
+    var el = input.nextElementSibling;
+    if (!el || !el.classList || !el.classList.contains('shrink-hint')) {
+      el = document.createElement('div');
+      el.className = 'shrink-hint muted';
+      el.style.cssText = 'font-size:12px;color:#0a8f5b;margin-top:2px';
+      input.parentNode.insertBefore(el, input.nextSibling);
+    }
+    el.textContent = text;
+  }
+  async function shrink(input){
+    var f = input.files && input.files[0];
+    if (!f) return;
+    if (f.size < SKIP_UNDER) return;
+    if (!/^image\//.test(f.type || '')) return;
+    try {
+      var bmp;
+      try { bmp = await createImageBitmap(f); } catch(e) { hint(input, 'Ảnh ' + Math.round(f.size/1024) + ' KB (định dạng máy không nén được — vẫn gửi được)'); return; }
+      var sc = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      var blob = await new Promise(function(r){ c.toBlob(r, 'image/jpeg', QUALITY); });
+      if (!blob || blob.size >= f.size) return;
+      var dt = new DataTransfer();
+      dt.items.add(new File([blob], 'photo.jpg', {type: 'image/jpeg'}));
+      input.files = dt.files;
+      hint(input, '✓ Đã nén: ' + Math.round(f.size/1024/1024*10)/10 + ' MB → ' + Math.round(blob.size/1024) + ' KB');
+    } catch(e) {}
+  }
+  document.querySelectorAll('input[type=file][accept*="image"]').forEach(function(inp){
+    inp.addEventListener('change', function(){ shrink(inp); });
+  });
+})();
+</script>
+
+<script>
+document.querySelectorAll('div[data-day]').forEach(function(box){
+  var dnet = parseInt(box.dataset.dnet||'0',10), dbon = parseInt(box.dataset.dbonus||'0',10);
+  var net = box.querySelector('input[data-kind="net"]');
+  var bon = box.querySelector('input[data-kind="bonus"]');
+  var out = box.querySelector('.js-calcout');
+  if (!net || !out) return;
+  function so(x){ var v = parseInt(String(x||'').replace(/[^0-9-]/g,''),10); return isNaN(v)?0:v; }
+  function calc(){
+    if (!net.value) { out.textContent=''; return; }
+    var n = so(net.value) - dnet, b = (bon? so(bon.value):0) - dbon;
+    if (n < 0 || b < 0) { out.innerHTML='<span style="color:#a11">⚠️ Số nhập NHỎ HƠN phần đã khai trong ngày — xem lại mục Lịch sử của app</span>'; return; }
+    out.innerHTML = '→ Tính cho ca này ở ngày này: <b>' + n.toLocaleString('vi-VN') + 'đ</b> ròng'
+                  + (b > 0 ? ' + thưởng <b>' + b.toLocaleString('vi-VN') + 'đ</b>' : '');
+  }
+  ['input','change','blur'].forEach(function(ev){ net.addEventListener(ev, calc); if (bon) bon.addEventListener(ev, calc); });
+  calc();
+});
+</script>
+
+<script>
+document.querySelectorAll('form[action$="/close"]').forEach(function(f){
+  f.addEventListener('submit', function(ev){
+    var miss = [];
+    f.querySelectorAll('div[data-day]').forEach(function(box){
+      var day = box.dataset.day, lb = day.slice(8,10) + '/' + day.slice(5,7);
+      var net = box.querySelector('input[data-kind="net"]');
+      if (!net || !String(net.value).trim()) miss.push('ngày ' + lb + ': chưa nhập lũy kế THU NHẬP RÒNG');
+      var pf = box.querySelector('input[name="photo_income_' + day + '"]');
+      if (pf && pf.files.length === 0 && box.dataset.hasincome !== '1') miss.push('ngày ' + lb + ': thiếu ẢNH màn hình thu nhập');
+      var bf = box.querySelector('input[name="photo_bonus_' + day + '"]');
+      if (bf && bf.files.length === 0 && box.dataset.hasbonus !== '1') miss.push('ngày ' + lb + ': thiếu ẢNH màn hình thưởng');
+    });
+    var odo = f.querySelector('input[name="odo_end"]');
+    if (odo && !String(odo.value).trim()) miss.push('chưa nhập SỐ KM cuối ca');
+    if (miss.length) {
+      ev.preventDefault();
+      var box = document.getElementById('jsMiss');
+      if (!box) { box = document.createElement('div'); box.id = 'jsMiss';
+                  box.style.cssText = 'background:#fdecec;border:1px solid #f5b5b5;color:#8a1c1c;padding:12px 14px;border-radius:12px;margin:10px 0;white-space:pre-line;font-size:14px;line-height:1.5';
+                  f.insertBefore(box, f.firstChild); }
+      box.textContent = '⚠️ Chưa kết thúc ca được — còn thiếu:\n• ' + miss.join('\n• ');
+      box.scrollIntoView({block: 'center'});
+      return false;
+    }
+  });
+});
+</script>
+</body></html>

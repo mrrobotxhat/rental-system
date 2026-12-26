@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sửa ca #{{ sh.id }} · Cho thuê xe</title>
+<style>
+:root{--g:#0a8f5b;--g2:#0b7a4d;--dark:#0b3d2c;--bg:#f4f7f5;--line:#e2ece7;
+      --txt:#12251e;--muted:#647a71;--warn:#8a5b00;--bad:#b3261e;--radius:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+     background:var(--bg);color:var(--txt);font-size:15px;padding-bottom:110px}
+header{background:var(--dark);color:#fff;padding:11px 14px;position:sticky;top:0;z-index:20;
+       display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+header .brand{font-weight:800;font-size:16px}
+header .date{font-size:12px;color:#bcd8cb}
+.hmenu{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px}
+.hmenu a{text-decoration:none;color:#fff;background:rgba(255,255,255,.14);padding:7px 11px;border-radius:9px}
+.wrap{padding:12px;max-width:760px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.card>h3{margin:0 0 11px;font-size:15px;color:var(--dark);display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:12.5px;line-height:1.5}
+.alert{border-radius:13px;padding:11px 13px;margin-bottom:12px;font-size:13.5px;line-height:1.5}
+.alert.ok{background:#eaf7f0;border:1px solid #b9e3cc;color:#0b6b46}
+.alert.err{background:#fff4e5;border:1px solid #f0b429;color:#8a5b00}
+label.f{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin:11px 0 5px}
+input,select,textarea,button{font-family:inherit;font-size:15px}
+input[type=text],input[type=number],input[type=datetime-local],select,textarea{
+  width:100%;min-width:0;max-width:100%;padding:12px;border:1px solid #d5e3dc;border-radius:12px;background:#fff;color:var(--txt)}
+input[type=number]{-moz-appearance:textfield}
+.daybox{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:11px;background:#fbfdfc}
+.daybox .dh{font-weight:800;color:var(--dark);font-size:14px;margin-bottom:4px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.hint{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.45}
+.chip{font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px;background:#eef4f1;color:var(--g2)}
+.chip.app{background:#e6f4ec;color:#0b7a4d}
+.chip.flat{background:#fdf1dc;color:#8a5b00}
+.chip.open{background:#e8f1ff;color:#1a4fa0}
+.sumline{background:#f0f7f4;border-radius:12px;padding:11px;font-size:13.5px;line-height:1.7;margin-top:10px}
+.sumline b{color:var(--g2)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);
+     padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:9px;z-index:30}
+.btn{border:0;border-radius:13px;font-weight:800;padding:14px;min-height:50px;cursor:pointer;font-size:15px}
+.btn.save{background:var(--g);color:#fff}
+.btn.cancel{background:#eef4f1;color:var(--g2);text-align:center;text-decoration:none;line-height:22px}
+</style></head><body>
+
+{% set active = 'sua' %}
+{% set nv_sub = 'Sửa ca #' ~ sh.id ~ ' · ' ~ sh.full_name %}
+{% include "_nav.html" %}
+
+<div class="wrap">
+  {% if ok %}<div class="alert ok">✓ {{ ok }}</div>{% endif %}
+  {% if err %}<div class="alert err">⚠ {{ err }}</div>{% endif %}
+
+  <div class="card">
+    <h3>
+      Thông tin ca
+      {% if sh.mode == 'flat' %}<span class="chip flat">Khoán</span>{% else %}<span class="chip app">App</span>{% endif %}
+      {% if sh.status == 'open' %}<span class="chip open">đang mở</span>{% endif %}
+      {% if sh.verified %}<span class="chip">đã duyệt</span>{% endif %}
+    </h3>
+    <div class="muted">Tài xế {{ sh.full_name }} · ca #{{ sh.id }} · hiện {{ sh.km }} km</div>
+
+    <form method="post" action="/admin/sua/{{ sh.id }}" id="f">
+      <div class="grid2">
+        <div>
+          <label class="f" for="sl">Giờ vào ca (giờ VN)</label>
+          <input type="datetime-local" id="sl" name="started_local" value="{{ sh.s_local or '' }}">
+        </div>
+        <div>
+          <label class="f" for="el">Giờ ra ca (giờ VN)</label>
+          <input type="datetime-local" id="el" name="ended_local" value="{{ sh.e_local or '' }}">
+        </div>
+        <div>
+          <label class="f" for="os">ODO đầu ca (km)</label>
+          <input type="number" id="os" name="odo_start" inputmode="numeric" value="{{ sh.odo_start or '' }}" placeholder="chưa có">
+        </div>
+        <div>
+          <label class="f" for="oe">ODO cuối ca (km)</label>
+          <input type="number" id="oe" name="odo_end" inputmode="numeric" value="{{ sh.odo_end or '' }}" placeholder="chưa có">
+        </div>
+      </div>
+
+      <label class="f" for="mode">Hình thức ca</label>
+      <select id="mode" name="mode">
+        <option value="app" {% if sh.mode != 'flat' %}selected{% endif %}>🚕 Chạy app — chia 50/50 doanh thu</option>
+        <option value="flat" {% if sh.mode == 'flat' %}selected{% endif %}>💵 Thuê khoán — chỉ tính tiền khoán</option>
+      </select>
+
+      <label class="f" for="sup">Hỗ trợ tuần (đ) — để 0 nếu không có</label>
+      <input type="text" id="sup" name="support" inputmode="numeric" value="{{ sh.support or 0 }}" data-money>
+
+      <label class="f" for="note">Ghi chú ca</label>
+      <textarea id="note" name="note" rows="2" placeholder="không bắt buộc">{{ sh.note or '' }}</textarea>
+
+      {% if days %}
+      <h3 style="margin-top:18px">Doanh thu theo từng ngày</h3>
+      <div class="hint" style="margin-bottom:10px">
+        “Cả ngày” là số app Xanh hiện cho ngày đó · “Phần ca này” là phần của riêng ca này
+        (hệ thống đã trừ phần các ca khác trong ngày). Tổng các ca trong ngày không được vượt số cả ngày.
+      </div>
+      {% for d in days %}
+      <div class="daybox">
+        <div class="dh">Ngày {{ d.ddm }} <span class="chip">v{{ d.version }}</span></div>
+        <div class="grid2">
+          <div>
+            <label class="f">Ròng · cả ngày</label>
+            <input type="text" inputmode="numeric" data-money
+                   name="rd_{{ d.id }}_net_cum" value="{{ d.net_cum }}">
+          </div>
+          <div>
+            <label class="f">Ròng · phần ca này</label>
+            <input type="text" inputmode="numeric" data-money
+                   name="rd_{{ d.id }}_net_part" value="{{ d.net_part }}">
+          </div>
+          <div>
+            <label class="f">Thưởng · cả ngày</label>
+            <input type="text" inputmode="numeric" data-money
+                   name="rd_{{ d.id }}_bonus_cum" value="{{ d.bonus_cum }}">
+          </div>
+          <div>
+            <label class="f">Thưởng · phần ca này</label>
+            <input type="text" inputmode="numeric" data-money
+                   name="rd_{{ d.id }}_bonus_part" value="{{ d.bonus_part }}">
+          </div>
+          <div>
+            <label class="f">Chạy ngoài app (đ)</label>
+            <input type="text" inputmode="numeric" data-money
+                   name="rd_{{ d.id }}_outside" value="{{ d.outside_amount }}">
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+      <div class="sumline">
+        Đang lưu: ròng <b>{{ (days | sum(attribute='net_part')) | vnd }}</b>
+        · thưởng <b>{{ (days | sum(attribute='bonus_part')) | vnd }}</b>
+        · ngoài <b>{{ (days | sum(attribute='outside_amount')) | vnd }}</b>
+      </div>
+      {% else %}
+      <div class="sumline" style="background:#fffdf6;border:1px solid #f3d9a4">
+        Ca này <b>không có dòng doanh thu ngày</b> (ca thuê khoán hoặc chưa nhập số).
+        Tiền khoán lấy từ “Lịch xe” của ngày tương ứng.
+      </div>
+      {% endif %}
+
+      <label class="f" for="reason" style="margin-top:16px">Lý do sửa (lưu vào lịch sử)</label>
+      <input type="text" id="reason" name="reason" placeholder="vd: tài xế khai sai số thưởng, chủ xe cấp số thật…">
+      <div class="hint">Mọi thay đổi đều được ghi lại: số trước, số sau, thời điểm và lý do.</div>
+    </form>
+  </div>
+</div>
+
+<div class="bar">
+  <a class="btn cancel" href="/admin/sua">Huỷ</a>
+  <button class="btn save" type="submit" form="f">💾 Lưu thay đổi</button>
+</div>
+
+<script>
+// định dạng số kiểu Việt Nam khi rời ô
+document.querySelectorAll('input[data-money]').forEach(function (el) {
+  el.addEventListener('blur', function () {
+    var d = (el.value || '').replace(/[^\d]/g, '');
+    el.value = d ? Number(d).toLocaleString('vi-VN') : '';
+  });
+});
+document.getElementById('f').addEventListener('submit', function (e) {
+  var btn = document.querySelector('.btn.save');
+  if (btn.dataset.sent) { e.preventDefault(); return; }
+  if (!confirm('Lưu thay đổi cho ca #{{ sh.id }}? Hệ thống sẽ tính lại tiền chia 50/50.')) {
+    e.preventDefault(); return;
+  }
+  btn.dataset.sent = '1';
+  btn.textContent = 'Đang lưu…';
+});
+</script>
+</body></html>

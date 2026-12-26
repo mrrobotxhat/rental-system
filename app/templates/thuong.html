@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thưởng ngày · Cho thuê xe</title>
+<style>
+:root{--g:#0a8f5b;--g2:#0b7a4d;--dark:#0b3d2c;--bg:#f4f7f5;--line:#e2ece7;
+      --txt:#12251e;--muted:#647a71;--warn:#8a5b00;--bad:#b3261e;--radius:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+     background:var(--bg);color:var(--txt);font-size:15px}
+header{background:var(--dark);color:#fff;padding:11px 14px;position:sticky;top:0;z-index:20;
+       display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+header .brand{font-weight:800;font-size:16px}
+header .date{font-size:12px;color:#bcd8cb}
+.hmenu{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px}
+.hmenu a{text-decoration:none;color:#fff;background:rgba(255,255,255,.14);padding:7px 11px;border-radius:9px}
+.wrap{padding:12px;max-width:1000px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.card>h3{margin:0 0 10px;font-size:15px;color:var(--dark)}
+.muted{color:var(--muted);font-size:12.5px;line-height:1.5}
+.alert{border-radius:13px;padding:11px 13px;margin-bottom:12px;font-size:13.5px;line-height:1.5}
+.alert.ok{background:#eaf7f0;border:1px solid #b9e3cc;color:#0b6b46}
+.alert.err{background:#fff4e5;border:1px solid #f0b429;color:#8a5b00}
+input,select,button{font-family:inherit;font-size:15px}
+input[type=month],input[type=text]{width:100%;min-width:0;max-width:100%;padding:12px;
+  border:1px solid #d5e3dc;border-radius:12px;background:#fff;color:var(--txt)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.btn{border:0;background:var(--g);color:#fff;font-weight:800;padding:13px 16px;border-radius:12px;
+     cursor:pointer;min-height:48px;width:100%;text-align:center;text-decoration:none;display:block}
+.btn.sec{background:#eef4f1;color:var(--g2)}
+.dayrow{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;
+        padding:11px 0;border-bottom:1px dashed var(--line)}
+.dayrow:last-child{border-bottom:0}
+.dayrow .who{font-weight:700;font-size:14.5px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.dayrow .info{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.5}
+.chip{font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px;background:#eef4f1;color:var(--g2)}
+.chip.est{background:#fdf1dc;color:#8a5b00}
+.chip.real{background:#e6f4ec;color:#0b7a4d}
+.dayrow input[type=text]{text-align:right;font-weight:800;padding:10px}
+.empty{text-align:center;color:var(--muted);padding:22px 10px}
+.savedock{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(244,247,245,0),var(--bg) 30%);
+          padding:10px 0 14px}
+@media(max-width:400px){.dayrow{grid-template-columns:minmax(0,1fr);gap:6px}
+  .dayrow input[type=text]{text-align:left}}
+</style></head><body>
+
+{% set active = 'thuong' %}
+{% set nv_sub = 'Thưởng theo ngày · mỗi dòng 1 tài xế × 1 ngày' %}
+{% include "_nav.html" %}
+
+<div class="wrap">
+  {% if ok %}<div class="alert ok">✓ {{ ok }}</div>{% endif %}
+  {% if err %}<div class="alert err">⚠ {{ err }}</div>{% endif %}
+
+  <form class="card" method="get" action="/admin/thuong">
+    <h3>Chọn tháng</h3>
+    <div class="row2">
+      <input type="month" name="m" value="{{ month }}">
+      <button class="btn" type="submit" style="width:auto;padding-left:18px;padding-right:18px">Xem</button>
+    </div>
+    <div class="muted" style="margin-top:9px">
+      Nhập <b>tổng thưởng của cả ngày</b> cho tài xế đó — hệ thống tự chia về từng ca theo tỷ lệ doanh thu ròng.
+      Lưu xong các ca này được đánh dấu <b>thưởng thật</b> (bỏ ước tính 25%).
+    </div>
+  </form>
+
+  {% if not rows %}
+    <div class="card empty">Không có ngày nào trong tháng {{ month }}.</div>
+  {% else %}
+  <form method="post" action="/admin/thuong">
+    <input type="hidden" name="m" value="{{ month }}">
+    <div class="card">
+      <h3>Ngày · tài xế · thưởng</h3>
+      {% for r in rows %}
+      <div class="dayrow">
+        <div>
+          <div class="who">
+            <span>{{ r.day.strftime('%d/%m') if r.day.strftime else r.day }}</span>
+            <span>{{ r.full_name }}</span>
+            {% if r.is_est %}<span class="chip est">ước tính</span>{% else %}<span class="chip real">thưởng thật</span>{% endif %}
+          </div>
+          <div class="info">
+            {{ r.n_shift }} ca · ròng ngày <b>{{ r.net | vnd }}đ</b>
+            {% if r.bonus %}· thưởng đang ghi <b>{{ r.bonus | vnd }}đ</b>{% endif %}
+          </div>
+        </div>
+        <input type="text" inputmode="numeric" autocomplete="off" class="js-money"
+               name="{{ r.key }}" value="{{ r.bonus or 0 }}" placeholder="0">
+      </div>
+      {% endfor %}
+    </div>
+    <div class="savedock">
+      <button class="btn" type="submit">💾 Lưu thưởng</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+
+<script>
+(document.currentScript || {}).src;
+document.querySelectorAll('input.js-money').forEach(function(sel){
+  function fmt(v){
+    var d = String(v).replace(/[^0-9]/g,'');
+    if (!d) return '';
+    return Number(d).toLocaleString('vi-VN');
+  }
+  sel.addEventListener('focus', function(){ sel.value = sel.value.replace(/[^0-9]/g,''); });
+  sel.addEventListener('input', function(){
+    var pos = sel.selectionStart, before = sel.value.length;
+    sel.value = fmt(sel.value);
+    var after = sel.value.length;
+    try { sel.setSelectionRange(pos + (after - before), pos + (after - before)); } catch(e){}
+  });
+  sel.addEventListener('blur', function(){ if (sel.value) sel.value = fmt(sel.value); });
+});
+</script>
+</body></html>

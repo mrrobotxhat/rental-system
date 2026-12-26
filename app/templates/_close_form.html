@@ -1,0 +1,305 @@
+{# ────────────────────────────────────────────────────────────────
+   FORM KẾT THÚC CA — dùng chung cho /c/{token} (driver.html) và /taixe (taixe.html)
+   Cần truyền: driver, open_shift, day_blocks, close_url, ocr_url
+   ──────────────────────────────────────────────────────────────── #}
+<div class="card" id="closeCard">
+  <h3>⏹ Kết thúc ca</h3>
+  {% set _last_day = day_blocks[-1].day if day_blocks else '' %}
+  <div id="newDayWarn" style="display:none;background:#fff8e6;border:1px solid #f0d9a8;color:#7a4b00;padding:11px 13px;border-radius:12px;margin:0 0 10px;font-size:14px;line-height:1.5">
+    ⏰ <b>Đã sang ngày mới.</b> Ca này giờ phải nhập thêm số + 2 ảnh của ngày mới nữa mới kết thúc được.
+    <button type="button" onclick="location.reload()"
+            style="display:block;margin-top:8px;padding:9px 14px;border:0;border-radius:10px;background:#0a8f5b;color:#fff;font-weight:700;font-size:14px">
+      🔄 Tải lại trang để hiện ô nhập ngày mới
+    </button>
+    <span style="display:block;margin-top:6px;font-size:12.5px">Số đã nhập cho ngày cũ sẽ phải nhập lại sau khi tải lại (chụp/ghi lại trước khi bấm).</span>
+  </div>
+  <form method="post" action="{{ close_url }}" enctype="multipart/form-data" id="closeForm" novalidate>
+    <label>Số km cuối ca (đồng hồ)</label>
+    <input name="odo_end" type="text" inputmode="numeric" autocomplete="off" required
+           class="js-money" placeholder="VD: 24716" data-nomoney="1">
+    <div class="muted" style="margin:-2px 0 4px">Gõ 24716 hoặc 24.716 đều được.</div>
+    <div class="js-odoerr" style="display:none;color:#b3261e;font-size:13px;margin-bottom:6px"></div>
+
+    {% if open_shift and open_shift.mode == 'flat' %}
+    {# ca thuê khoán: không có khối ảnh/số, cũng không cần dòng ghi chú #}
+    {% else %}
+    {% if day_blocks|length > 1 %}
+    <div class="note-w">🌙 Ca này chạy qua 0h nên có <b>{{ day_blocks|length }} ngày</b> — mỗi ngày nhập số và 2 ảnh riêng của ngày đó.</div>
+    {% endif %}
+
+    {% for b in day_blocks %}
+    {% set idx = loop.index %}
+    <div class="daybox" data-day="{{ b.day }}"
+         data-dnet="{{ b.declared.net }}" data-dbonus="{{ b.declared.bonus }}"
+         data-hasincome="{% if b.photo %}1{% endif %}" data-hasbonus="{% if b.bonus_photo %}1{% endif %}">
+      <div class="dayhead">
+        Ngày {{ b.label }}
+        {% if day_blocks|length > 1 %}
+          {% if b.is_first %}<span class="daywhen">phần trước 0h</span>
+          {% else %}<span class="daywhen">phần sau 0h</span>{% endif %}
+        {% endif %}
+      </div>
+
+      {% if b.day_type == 'flat' %}
+      <div class="note-w" style="margin:6px 0">
+        🏷️ <b>Ngày {{ b.label }} là ngày KHOÁN</b>{% if b.flat_fee %} — tiền khoán <b>{{ b.flat_fee | vnd }}đ</b>{% endif %}.
+        Doanh thu app, thưởng và tiền chạy ngoài vẫn <b>chia 50/50</b> như ngày thường.
+      </div>
+      {% endif %}
+
+      {% if b.declared.net or b.declared.bonus %}
+      <div class="muted" style="margin-bottom:6px">
+        Ngày này đã khai <b>{{ b.declared.net | vnd }}đ</b> ròng{% if b.declared.bonus %} + thưởng <b>{{ b.declared.bonus | vnd }}đ</b>{% endif %}
+        {% if b.declared.rows %}(ca {% for x in b.declared.rows %}#{{ x.shift_id }} lúc {{ x.hm }}{% if not loop.last %}, {% endif %}{% endfor %}){% endif %}
+        → phần của ca này = số trên app trừ đi mốc đó.
+      </div>
+      {% endif %}
+
+      <label>Ảnh màn hình THU NHẬP ngày {{ b.label }} {% if not b.photo %}<span class="req">(bắt buộc)</span>{% endif %}</label>
+      <div class="fpick">
+        <label class="fbtn" for="pi_{{ b.day }}">📷 Chọn ảnh thu nhập</label>
+        <span class="fname" id="fn_pi_{{ b.day }}">chưa chọn ảnh</span>
+        <input id="pi_{{ b.day }}" type="file" name="photo_income_{{ b.day }}" accept="image/*"
+               class="js-photo hidden-file" data-kind="income" {% if not b.photo %}required{% endif %}>
+      </div>
+      <div class="peek" data-for="income"></div>
+      {% if b.photo %}<div class="muted okline">✓ Đã có ảnh ngày này — chỉ chọn lại nếu muốn thay.</div>{% endif %}
+
+      <label>Số “Thu nhập ròng” của ngày {{ b.label }} trên app (đ)</label>
+      <input type="text" inputmode="numeric" autocomplete="off" class="js-cum js-money"
+             name="cum_net_{{ b.day }}" data-kind="net" required placeholder="VD: 590274">
+      <div class="fieldhint">Mở app Xanh SM → mục Thu nhập → chọn đúng ngày {{ b.label }} → điền số hiện ra. Không cần tự trừ.</div>
+
+      <label>Ảnh màn hình THƯỞNG ngày {{ b.label }} {% if not b.bonus_photo %}<span class="req">(bắt buộc)</span>{% endif %}</label>
+      <div class="fpick">
+        <label class="fbtn" for="pb_{{ b.day }}">📷 Chọn ảnh thưởng</label>
+        <span class="fname" id="fn_pb_{{ b.day }}">chưa chọn ảnh</span>
+        <input id="pb_{{ b.day }}" type="file" name="photo_bonus_{{ b.day }}" accept="image/*"
+               class="js-photo hidden-file" data-kind="bonus" {% if not b.bonus_photo %}required{% endif %}>
+      </div>
+      <div class="fieldhint">Hôm đó không có thưởng vẫn chụp màn hình mục thưởng (có thể 0đ).</div>
+      <div class="peek" data-for="bonus"></div>
+      {% if b.bonus_photo %}<div class="muted okline">✓ Đã có ảnh thưởng ngày này.</div>{% endif %}
+
+      <label>Số thưởng của ngày {{ b.label }} trên app (đ)</label>
+      <input type="text" inputmode="numeric" autocomplete="off" class="js-cum js-money"
+             name="cum_bonus_{{ b.day }}" data-kind="bonus" placeholder="Để trống nếu không có thưởng">
+      <div class="quickrow">
+        <button type="button" class="qbtn js-nobonus">Không có thưởng{% if b.declared.bonus %} thêm{% endif %}</button>
+      </div>
+      {% if b.declared.bonus %}<div class="fieldhint">App phải đang hiện ít nhất <b>{{ b.declared.bonus | vnd }}đ</b> (đã khai trong ngày).</div>{% endif %}
+
+      <label>Tiền chạy ngoài app ngày {{ b.label }} (đ)</label>
+      <input type="text" inputmode="numeric" autocomplete="off" class="js-money"
+             name="outside_{{ b.day }}" placeholder="Để trống nếu không chạy ngoài">
+      <div class="quickrow">
+        <button type="button" class="qbtn js-nooutside">Không chạy ngoài</button>
+      </div>
+
+      <div class="js-calcout calcout"></div>
+      <div class="js-dayerr dayerr" style="display:none"></div>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <input type="hidden" name="app_net_income" value="0">
+    <input type="hidden" name="app_bonus" value="0">
+    <input type="hidden" name="outside_amount" value="0">
+
+    <label>Ghi chú (không bắt buộc)</label>
+    <input name="note" placeholder="Sự cố, hư hỏng, ghi chú...">
+    <button type="submit" id="closeBtn">XÁC NHẬN KẾT THÚC CA</button>
+  </form>
+</div>
+
+<style>
+.fpick{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:2px 0 4px}
+.fbtn{display:inline-block;background:#0a8f5b;color:#fff;font-weight:800;font-size:14px;
+      padding:12px 15px;border-radius:11px;cursor:pointer;margin:0}
+.fname{font-size:12.5px;color:#647a71}
+.hidden-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.daybox{border:1px solid #e2ece7;border-radius:13px;padding:11px;margin:10px 0;background:#fbfdfc}
+.dayhead{font-weight:800;font-size:14.5px;margin-bottom:8px;color:#0b3d2c}
+.daywhen{font-weight:600;font-size:12.5px;color:#647a71}
+.req{color:#b3261e;font-weight:700}
+.fieldhint{font-size:12px;color:#647a71;margin:-2px 0 6px}
+.okline{color:#0a8f5b;margin:-4px 0 6px}
+.peek{font-size:12.5px;margin:-2px 0 6px;color:#0a8f5b}
+.peek.warn{color:#8a5b00}
+.quickrow{display:flex;gap:7px;flex-wrap:wrap;margin:-2px 0 8px}
+.qbtn{width:auto;padding:7px 11px;font-size:12.5px;font-weight:700;border-radius:9px;background:#eef4f1;
+      color:#0b7a4d;border:1px solid #d7e6de;margin:0}
+.calcout{font-size:13px;color:#0b7a4d;margin-top:6px;font-weight:600}
+.dayerr{color:#b3261e;font-size:13px;margin-top:6px}
+.note-w{background:#fff7e6;border:1px solid #f3d9a4;color:#8a5b00;border-radius:11px;padding:10px 12px;
+        font-size:13px;margin:8px 0}
+.daybox.ok{border-color:#b6e6c9;background:#f7fdf9}
+.daybox.bad{border-color:#f2c2bd;background:#fffafa}
+</style>
+
+<script>
+(function(){
+  var form = document.getElementById('closeForm');
+  if (!form) return;
+  var OCR_URL = "{{ ocr_url }}";
+
+  function digits(v){ return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
+  function fmt(v){ var d = digits(v); return d ? Number(d).toLocaleString('vi-VN') : ''; }
+
+  /* hiển thị dấu chấm khi rời ô (gửi lên vẫn đọc được), ô km thì để số trơn */
+  form.querySelectorAll('input.js-money').forEach(function(inp){
+    inp.addEventListener('blur', function(){
+      if (inp.dataset.nomoney === '1') { inp.value = digits(inp.value); return; }
+      inp.value = fmt(inp.value);
+    });
+  });
+
+  /* gợi ý số từ ảnh — gửi chính tệp đang chọn, KHÔNG lưu, KHÔNG tự điền */
+  form.querySelectorAll('input.js-photo').forEach(function(inp){
+    inp.addEventListener('change', function(){
+      var nm = document.getElementById('fn_' + inp.id);
+      if (nm) nm.textContent = (inp.files && inp.files[0]) ? inp.files[0].name.slice(0, 28) : 'chưa chọn ảnh';
+      var box = inp.closest('.daybox');
+      var kind = inp.dataset.kind;
+      var hint = box ? box.querySelector('.peek[data-for="' + kind + '"]') : null;
+      if (!inp.files || !inp.files.length || !hint) return;
+      hint.textContent = 'Đang đọc ảnh…'; hint.className = 'peek';
+      var fd = new FormData(); fd.append('kind', kind); fd.append('photo', inp.files[0]);
+      fetch(OCR_URL, {method:'POST', body: fd})
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if (j && j.value) { hint.textContent = '🔍 Máy đọc được: ' + Number(j.value).toLocaleString('vi-VN') + ' đ (bạn kiểm tra lại rồi nhập số)'; hint.className = 'peek'; }
+          else { hint.textContent = (j && j.message) || 'Máy không đọc chắc — bạn tự nhập số giúp em'; hint.className = 'peek warn'; }
+        })
+        .catch(function(){ hint.textContent = 'Không đọc được ảnh — bạn tự nhập số giúp em'; hint.className = 'peek warn'; });
+    });
+  });
+
+  /* nút nhanh */
+  form.querySelectorAll('.js-nobonus').forEach(function(b){
+    b.addEventListener('click', function(){
+      var box = b.closest('.daybox'); if (!box) return;
+      var inp = box.querySelector('input.js-cum[data-kind="bonus"]');
+      var pre = parseInt(box.dataset.dbonus || '0', 10) || 0;
+      inp.value = pre ? pre.toLocaleString('vi-VN') : '0';
+      calc(box);
+    });
+  });
+  form.querySelectorAll('.js-nooutside').forEach(function(b){
+    b.addEventListener('click', function(){
+      var box = b.closest('.daybox'); if (!box) return;
+      var inp = box.querySelector('input[name^="outside_"]');
+      inp.value = '0'; calc(box);
+    });
+  });
+
+  function calc(box){
+    var dnet = parseInt(box.dataset.dnet || '0', 10) || 0;
+    var dbon = parseInt(box.dataset.dbonus || '0', 10) || 0;
+    var net = box.querySelector('input.js-cum[data-kind="net"]');
+    var bon = box.querySelector('input.js-cum[data-kind="bonus"]');
+    var out = box.querySelector('.js-calcout');
+    var err = box.querySelector('.js-dayerr');
+    if (!net || !out) return;
+    var n = parseInt(digits(net.value) || '0', 10);
+    var b = parseInt(digits(bon.value || '0') || '0', 10);
+    err.style.display = 'none';
+    box.classList.remove('ok', 'bad');
+    if (!net.value) { out.textContent = ''; return; }
+    if (n < dnet || b < dbon) {
+      box.classList.add('bad');
+      err.style.display = 'block';
+      err.textContent = 'Số nhập nhỏ hơn phần ca trước đã khai trong ngày'
+        + (dnet ? ' (' + dnet.toLocaleString('vi-VN') + 'đ ròng' : '')
+        + (dbon ? ', thưởng ' + dbon.toLocaleString('vi-VN') + 'đ)' : dnet ? ')' : '')
+        + ' — mở app → Thu nhập → Lịch sử để xem lại.';
+      out.textContent = '';
+      return;
+    }
+    box.classList.add('ok');
+    out.innerHTML = '→ Ca này ở ngày này: <b>' + (n - dnet).toLocaleString('vi-VN') + 'đ</b> ròng'
+      + ((b - dbon) > 0 ? ' + thưởng <b>' + (b - dbon).toLocaleString('vi-VN') + 'đ</b>' : '');
+  }
+  form.querySelectorAll('.daybox').forEach(function(box){
+    box.querySelectorAll('input.js-cum, input[name^="outside_"]').forEach(function(i){
+      ['input','change','blur'].forEach(function(ev){ i.addEventListener(ev, function(){ calc(box); }); });
+    });
+    calc(box);
+  });
+
+  /* kiểm tra trước khi gửi + hộp xác nhận tóm tắt */
+  form.addEventListener('submit', function(ev){
+    var miss = [], lines = [];
+    var odo = form.querySelector('input[name="odo_end"]');
+    var odoVal = digits(odo.value);
+    if (!odoVal) miss.push('chưa nhập SỐ KM cuối ca');
+    form.querySelectorAll('.daybox').forEach(function(box){
+      var day = box.dataset.day, lb = day.slice(8,10) + '/' + day.slice(5,7);
+      var net = box.querySelector('input.js-cum[data-kind="net"]');
+      var dnet = parseInt(box.dataset.dnet || '0', 10) || 0;
+      var dbon = parseInt(box.dataset.dbonus || '0', 10) || 0;
+      var bon = box.querySelector('input.js-cum[data-kind="bonus"]');
+      var pi = box.querySelector('input[name="photo_income_' + day + '"]');
+      var pb = box.querySelector('input[name="photo_bonus_' + day + '"]');
+      if (!net.value.trim()) miss.push('ngày ' + lb + ': chưa nhập số thu nhập ròng');
+      if (parseInt(digits(net.value) || '0', 10) < dnet) miss.push('ngày ' + lb + ': số thu nhập nhỏ hơn số đã khai lúc trước (' + dnet.toLocaleString('vi-VN') + 'đ)');
+      if (parseInt(digits(bon.value || '0') || '0', 10) < dbon) miss.push('ngày ' + lb + ': số thưởng nhỏ hơn số đã khai lúc trước (' + dbon.toLocaleString('vi-VN') + 'đ)');
+      if (pi && pi.files.length === 0 && box.dataset.hasincome !== '1') miss.push('ngày ' + lb + ': thiếu ẢNH màn hình thu nhập');
+      if (pb && pb.files.length === 0 && box.dataset.hasbonus !== '1') miss.push('ngày ' + lb + ': thiếu ẢNH màn hình thưởng');
+      if (net.value.trim() && parseInt(digits(net.value), 10) >= dnet) {
+        lines.push('Ngày ' + lb + ': ' + Number(digits(net.value)).toLocaleString('vi-VN') + 'đ ròng'
+          + (bon.value.trim() ? ', thưởng ' + Number(digits(bon.value)).toLocaleString('vi-VN') + 'đ' : ''));
+      }
+    });
+    if (miss.length) {
+      ev.preventDefault();
+      var box = document.getElementById('jsMiss');
+      if (!box) { box = document.createElement('div'); box.id = 'jsMiss';
+        box.style.cssText = 'background:#fdecec;border:1px solid #f5b5b5;color:#8a1c1c;padding:12px 14px;border-radius:12px;margin:10px 0;white-space:pre-line;font-size:14px;line-height:1.5';
+        form.insertBefore(box, form.firstChild); }
+      box.textContent = '⚠️ Chưa kết thúc ca được — còn thiếu:\n• ' + miss.join('\n• ');
+      box.scrollIntoView({block:'center'});
+      return false;
+    }
+    var km = null;
+    if (odoVal) {
+      var kmStart = {{ (open_shift.odo_start or 0) if open_shift else 0 }};
+      km = parseInt(odoVal, 10) - kmStart;
+      if (km <= 0) { ev.preventDefault(); alert('Số km cuối ca phải LỚN HƠN km đầu ca (' + kmStart + ').'); return false; }
+      if (km > 700 || (km < 3 && {{ 1 if day_blocks|length == 1 else 0 }})) {
+        if (!confirm('Bạn xác nhận ca này chỉ chạy ' + km + ' km?')) { ev.preventDefault(); return false; }
+      }
+    }
+    var msg = 'Kết thúc ca?\n\nODO: ' + kmStart + ' → ' + Number(odoVal).toLocaleString('vi-VN')
+            + (km != null ? ' (' + km + ' km)' : '') + '\n' + lines.join('\n')
+            + '\n\nSau khi gửi sẽ không sửa được trên điện thoại, cần sửa thì báo chủ xe.';
+    if (!confirm(msg)) { ev.preventDefault(); return false; }
+    var btn = document.getElementById('closeBtn');
+    if (btn) { btn.disabled = true; btn.textContent = 'Đang gửi…'; }
+    return true;
+    });
+    })();
+    </script>
+
+    <script>
+    // Trang mở từ hôm trước rồi để qua 0h → HTML cũ chỉ có 1 khối ngày ⇒ báo "không có ô nhập ngày mới".
+    // Cứ 30 giây so ngày hôm nay (giờ VN) với ngày cuối đã render, khác thì hiện banner + nút tải lại.
+    (function(){
+    var lastDay = "{{ _last_day }}";
+    if (!lastDay) return;
+    function vnDay(){
+    return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    }
+    var warned = false;
+    function check(){
+    if (warned) return;
+    if (vnDay() > lastDay) {
+      warned = true;
+      var b = document.getElementById('newDayWarn');
+      if (b) { b.style.display = 'block'; b.scrollIntoView({block: 'center'}); }
+    }
+    }
+    check();
+    setInterval(check, 30000);
+    })();
+    </script>

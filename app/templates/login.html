@@ -1,0 +1,61 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a8f5b">
+<title>Đăng nhập · Quản lý xe 30A-12345</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(circle at 20% 0%,#0f6b48 0%,#0b3d2c 45%,#071e16 100%);
+  min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.box{background:#fff;padding:28px 26px 22px;border-radius:18px;width:min(100%,390px);
+  box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:18px}
+.mark{width:44px;height:44px;border-radius:13px;background:linear-gradient(145deg,#0a8f5b,#086e46);
+  color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;
+  letter-spacing:.5px;box-shadow:0 4px 12px rgba(10,143,91,.35)}
+h1{margin:0;font-size:17px;color:#0b3d2c;letter-spacing:-.2px}
+.tag{font-size:12px;color:#6b7f77;margin-top:2px}
+p.sub{color:#5a7a6e;font-size:13px;margin:0 0 16px;padding-bottom:14px;border-bottom:1px solid #eef3f1}
+label{display:block;font-size:12.5px;font-weight:600;color:#4b6a5e;margin:13px 0 5px}
+.wrap{position:relative}
+input{width:100%;padding:12px 13px;border:1px solid #cfdedc;border-radius:10px;font-size:15px;background:#fff;color:#14261f}
+input:focus{outline:0;border-color:#0a8f5b;box-shadow:0 0 0 3px rgba(10,143,91,.14)}
+#p{padding-right:58px}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;
+  color:#0a8f5b;font-size:12px;font-weight:700;cursor:pointer;padding:8px}
+button[type=submit]{width:100%;margin-top:20px;padding:14px;border:0;border-radius:11px;
+  background:linear-gradient(180deg,#0a9a62,#088050);color:#fff;font-size:15.5px;font-weight:700;
+  cursor:pointer;box-shadow:0 6px 16px rgba(8,128,80,.28)}
+button[type=submit]:active{transform:translateY(1px)}
+.err{background:#fdecec;color:#9b1c1c;border:1px solid #f3c4c4;padding:10px 12px;border-radius:9px;font-size:13px;margin-bottom:4px}
+.lock{background:#fff5e3;color:#8a5b00;border:1px solid #f0b429;padding:10px 12px;border-radius:9px;font-size:13px;margin-bottom:4px}
+.foot{margin-top:18px;padding-top:14px;border-top:1px solid #eef3f1;font-size:11.5px;color:#93a5a0;text-align:center;line-height:1.6}
+.roles{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.roles span{background:#f1f7f4;color:#4b6a5e;border-radius:20px;padding:3px 9px;font-size:10.5px;font-weight:600}
+</style></head><body>
+<div class="box">
+  <div class="brand">
+    <div class="mark">35H</div>
+    <div>
+      <h1>Quản lý xe 30A-12345</h1>
+      <div class="tag">VinFast VF5 Plus · Xanh SM</div>
+    </div>
+  </div>
+  <p class="sub">Đăng nhập để điểm danh ca chạy, ghi doanh thu và xem công nợ.</p>
+  {% if lock %}<div class="lock">🔒 {{ error }}</div>{% elif error %}<div class="err">⚠️ {{ error }}</div>{% endif %}
+  <form method="post" action="/login" autocomplete="on">
+    <label for="u">Tên đăng nhập</label>
+    <input id="u" type="text" name="username" value="{{ username }}" autocomplete="username"
+           autocapitalize="none" spellcheck="false" placeholder="VD: admin" required autofocus>
+    <label for="p">Mật khẩu</label>
+    <div class="wrap">
+      <input id="p" type="password" name="password" autocomplete="current-password" placeholder="••••••••" required>
+      <button class="eye" type="button" onclick="const i=document.getElementById('p');const on=i.type==='password';i.type=on?'text':'password';this.textContent=on?'Ẩn':'Hiện'">Hiện</button>
+    </div>
+    <button type="submit">Đăng nhập</button>
+  </form>
+  <div class="foot">
+    Mỗi thành viên dùng tài khoản riêng · Phiên đăng nhập 7 ngày
+    <div class="roles"><span>Chủ xe</span><span>Nhập liệu</span><span>Tài xế</span></div>
+  </div>
+</div></body></html>

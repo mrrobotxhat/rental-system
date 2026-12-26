@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản trị · Cho thuê xe</title>
+<style>
+:root{--g:#0a8f5b;--g2:#0b7a4d;--dark:#0b3d2c;--bg:#f4f7f5;--line:#e2ece7;
+      --txt:#12251e;--muted:#647a71;--warn:#8a5b00;--bad:#b3261e;--radius:16px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+     background:var(--bg);color:var(--txt);font-size:15px}
+header{background:var(--dark);color:#fff;padding:11px 14px;position:sticky;top:0;z-index:20;
+       display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+header .brand{font-weight:800;font-size:16px}
+header .date{font-size:12px;color:#bcd8cb}
+.hmenu{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px}
+.hmenu a{text-decoration:none;color:#fff;background:rgba(255,255,255,.14);padding:7px 11px;border-radius:9px}
+.wrap{padding:12px;max-width:1000px;margin:0 auto}
+
+.nav{display:flex;gap:6px;background:#fff;border:1px solid var(--line);border-radius:14px;
+     padding:6px;margin-bottom:12px}
+.nav button{position:relative;flex:1;border:0;background:transparent;color:var(--muted);font-weight:800;
+            font-size:13px;padding:11px 4px;border-radius:10px;cursor:pointer;min-height:48px;line-height:1.15}
+.nav button.on{background:var(--g);color:#fff}
+.nav .cnt{position:absolute;top:4px;right:6px;background:var(--bad);color:#fff;border-radius:20px;
+          font-size:10.5px;font-weight:800;padding:1px 6px;min-width:17px}
+.nav button.on .cnt{background:#fff;color:var(--bad)}
+.tabpane{display:none}
+.tabpane.on{display:block}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.card>h3{margin:0 0 10px;font-size:15px;color:var(--dark);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+
+/* trạng thái xe */
+.van{background:linear-gradient(135deg,#0b3d2c,#0a5a3f);color:#fff;border-radius:var(--radius);
+     padding:15px;margin-bottom:12px}
+.van .k{font-size:12px;color:#a9cfbd;letter-spacing:.3px;text-transform:uppercase}
+.van .v{font-size:22px;font-weight:800;margin-top:4px;line-height:1.25}
+.van .m{font-size:13px;color:#cfe6da;margin-top:7px;line-height:1.55}
+.van.run{background:linear-gradient(135deg,#0a8f5b,#0b6b46)}
+.van.rent{background:linear-gradient(135deg,#8a5b00,#b07800)}
+.van.idle{background:linear-gradient(135deg,#4a5a54,#5d6f68)}
+
+/* việc cần làm */
+.todo{border:1px solid #f3d9a4;background:#fffdf6;border-radius:14px;padding:12px;margin-bottom:12px}
+.todo h4{margin:0 0 9px;font-size:14px;color:var(--warn)}
+.todo .it{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid #f1e3c4;font-size:13.5px}
+.todo .it:first-of-type{border-top:0}
+.todo .it .t{flex:1;line-height:1.45}
+.todo .it form{margin:0}
+
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+.stat{background:#f0f7f4;border-radius:13px;padding:13px}
+.stat .lb{font-size:12px;color:var(--muted);line-height:1.35}
+.stat .vl{font-size:22px;font-weight:800;color:var(--g2);margin-top:5px;letter-spacing:-.4px}
+.stat.hero{grid-column:1/-1;background:linear-gradient(135deg,#0a8f5b,#0b6b46)}
+.stat.hero .lb{color:#cdeadd}
+.stat.hero .vl{color:#fff;font-size:27px}
+.sumbar{font-size:12.5px;color:var(--muted);margin:-2px 0 12px}
+
+.row{display:block;border:1px solid var(--line);border-radius:13px;padding:12px;margin-bottom:9px;background:#fff}
+.row .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.row .name{font-weight:800;font-size:15px}
+.row .money{font-weight:800;color:var(--g2);text-align:right;white-space:nowrap;font-size:16px}
+.row.bad{border-color:#f2c2bd;background:#fffafa}
+.row .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12px;background:#f2f6f4;border-radius:8px;padding:4px 8px;color:#3d554b}
+.chip b{color:var(--txt)}
+
+.pill{display:inline-block;border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:800;
+      background:#e8f5ef;color:var(--g2);white-space:nowrap}
+.pill.warn{background:#fff1d6;color:var(--warn)}
+.pill.bad{background:#fde8e8;color:var(--bad)}
+.pill.gray{background:#eef2f0;color:#647a71}
+.muted{color:var(--muted);font-size:12.5px;line-height:1.6}
+.note{border-radius:11px;padding:10px 12px;font-size:13px;line-height:1.55;margin:8px 0}
+.note.w{background:#fff7e6;border:1px solid #f3d9a4;color:var(--warn)}
+.note.b{background:#fdeeee;border:1px solid #f2c2bd;color:var(--bad)}
+
+label{font-size:12px;color:var(--muted);font-weight:700;display:block;margin-bottom:4px}
+input,select{width:100%;padding:11px 12px;border:1px solid #cfded8;border-radius:11px;font-size:15px;background:#fff}
+input:focus,select:focus{outline:2px solid #b9e3cf;border-color:var(--g)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.form-grid .full{grid-column:1/-1}
+button{font-family:inherit;border:0;border-radius:11px;background:var(--g);color:#fff;font-weight:800;
+       font-size:14.5px;padding:11px 16px;cursor:pointer;min-height:44px}
+button:disabled{opacity:.6}
+button.sm{padding:8px 12px;font-size:12.5px;min-height:40px;background:#eef4f1;color:var(--g2)}
+button.danger{background:var(--bad);color:#fff}
+button.block{width:100%}
+a{color:var(--g2)}
+a.plainbtn{text-decoration:none;display:block}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:4px}
+.seg label{margin:0;font-size:13px;color:var(--txt);font-weight:700;border:1px solid #cfded8;border-radius:11px;
+           padding:11px 6px;text-align:center;cursor:pointer;background:#fff}
+.seg input{display:none}
+.seg input:checked + span{color:var(--g2)}
+.seg label.on{border-color:var(--g);background:#eafaf0;color:var(--g2)}
+#dirtyBar{display:none;position:fixed;left:0;right:0;bottom:0;background:#8a5b00;color:#fff;
+          font-size:12.5px;text-align:center;padding:7px;z-index:40}
+@media (max-width:779px){ #dirtyBar{bottom:74px} }
+
+@media (min-width:780px){
+  .stats{grid-template-columns:repeat(3,1fr)}
+  .stat.hero{grid-column:auto}
+}
+@media (max-width:779px){
+  body{padding-bottom:88px}
+  .nav{position:fixed;bottom:0;left:0;right:0;margin:0;border-radius:0;border:0;border-top:1px solid var(--line);
+       box-shadow:0 -3px 12px rgba(0,0,0,.07);z-index:30;padding:5px 6px}
+  header .hmenu a{padding:6px 9px;font-size:12px}
+}
+@media (max-width:520px){ .form-grid{grid-template-columns:1fr} }
+.ddbox{margin-top:10px;border-top:1px dashed #dbe7e1;padding-top:9px}
+.ddhead{font-size:12.5px;color:#647a71;margin-bottom:7px}
+.daycard{border:1px solid #e2ece7;border-radius:12px;padding:10px;margin-bottom:8px;background:#fbfdfc}
+.daycard.bad{border-color:#f2c2bd;background:#fffafa}
+.dctop{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.dctag{background:#0a8f5b;color:#fff;font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px;letter-spacing:.3px}
+.dcday{font-weight:800;font-size:15px;color:#0b3d2c}
+.dcwhen{font-size:11.5px;color:#647a71}
+.dcrow{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:3px 0;border-bottom:1px solid #f1f6f4}
+.dcrow:last-of-type{border-bottom:0}
+.dclb{color:#3d554b}
+.dcnum{font-weight:700;color:#0b3d2c;text-align:right}
+.dcnum small{display:block;font-weight:600;font-size:11px;color:#647a71}
+.khoan{background:#fff4e0;border:1px solid #f3d9a4;color:#8a5b00;border-radius:9px;padding:8px 10px;
+       font-size:12.5px;font-weight:700;margin-top:6px;line-height:1.45}
+.share50{background:#f0f7f4;color:#3d554b;border-radius:9px;padding:7px 10px;font-size:12.5px;margin-top:6px}
+.otherday{font-size:12px;color:#5a6f66;background:#f1f7f4;border-radius:8px;padding:7px 9px;margin-top:6px;line-height:1.45}
+.thumbs{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.thumb{flex:1 1 44%;min-width:130px;border:1px solid #e2ece7;border-radius:10px;overflow:hidden;
+       background:#fff;cursor:pointer;position:relative}
+.thumb img{display:block;width:100%;height:104px;object-fit:cover;object-position:top}
+.thumb span{display:block;font-size:11.5px;font-weight:800;color:#0b3d2c;padding:6px 7px;background:#eef7f2;
+            white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thumb.miss{display:flex;align-items:center;justify-content:center;min-height:104px;
+            background:#fff8e8;border-color:#f3d9a4;color:#8a5b00;font-size:12.5px;font-weight:700;padding:8px;text-align:center}
+#lb{position:fixed;inset:0;background:rgba(6,18,14,.95);z-index:200;display:none;
+    align-items:center;justify-content:center;flex-direction:column;padding:12px}
+#lb.on{display:flex}
+#lbimg{max-width:100%;max-height:74vh;border-radius:8px;background:#111}
+#lbbar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+#lbbar button,#lbbar a{background:#123;color:#fff;border:1px solid #2c4a3f;border-radius:10px;
+    padding:12px 15px;font-size:14px;font-weight:700;text-decoration:none;min-height:44px}
+#lbtitle{color:#cfe6db;font-size:12.5px;margin-bottom:8px;text-align:center}
+/* tổng quan tháng */
+.mcard{padding:13px 14px}
+.mcard .mhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800;color:#0b3d2c;font-size:14.5px;margin-bottom:10px}
+.mcard .mhead a{font-size:12.5px;color:#0b7a4d;text-decoration:none;font-weight:700}
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mcell{background:#f4f8f6;border-radius:11px;padding:9px 11px}
+.mcell span{display:block;font-size:11.5px;color:#647a71}
+.mcell b{display:block;font-size:15px;margin-top:3px;color:#12251e;font-variant-numeric:tabular-nums}
+.mcell b.g{color:#0b7a4d}
+.mcell b.w{color:#8a5b00}
+.mnote{font-size:11.5px;color:#647a71;margin-top:8px}
+</style></head><body>
+
+{% set active = 'today' %}
+{% set nv_sub = today[8:10] ~ '/' ~ today[5:7] ~ '/' ~ today[0:4] ~ ' · ' ~ now_hm %}
+{% include "_nav.html" %}
+
+{% set open_sh = open_shifts[0] if open_shifts else None %}
+{% set ns = namespace(link_exp=0, bonus_pending=0, fines_open=0, chua_nhap=0, chua_duyet=0, lech=0) %}
+{% for d in drivers %}{% if d.login_token_expires_at and d.login_token_expires_at < now %}{% set ns.link_exp = ns.link_exp + 1 %}{% endif %}{% endfor %}
+{% for b in bonuses %}{% if b.status == 'pending' %}{% set ns.bonus_pending = ns.bonus_pending + 1 %}{% endif %}{% endfor %}
+{% for f in fines %}{% if (f.status or 'open') == 'open' %}{% set ns.fines_open = ns.fines_open + 1 %}{% endif %}{% endfor %}
+{% for r in today_rows %}{% if not r.verified %}{% set ns.chua_duyet = ns.chua_duyet + 1 %}{% endif %}{% if r.mismatch %}{% set ns.lech = ns.lech + 1 %}{% endif %}{% endfor %}
+{% set ns.chua_nhap = open_rows | length %}
+{% set ns.todo = 0 %}
+{% for r in today_rows %}{% if r.mismatch or not r.verified %}{% set ns.todo = ns.todo + 1 %}{% endif %}{% endfor %}
+{% for o in open_rows %}{% if (now - o.started_at).total_seconds() > 43200 %}{% set ns.todo = ns.todo + 1 %}{% endif %}{% endfor %}
+
+<div class="wrap">
+
+  <div class="nav" id="nav">
+    <button class="tabbtn" data-tab="t-today" onclick="tab('t-today')">Trong ngày
+      {% if ns.todo %}<span class="cnt">{{ ns.todo }}</span>{% endif %}</button>
+    <button class="tabbtn" data-tab="t-drivers" onclick="tab('t-drivers')">Tài xế
+      {% if ns.link_exp %}<span class="cnt">{{ ns.link_exp }}</span>{% endif %}</button>
+    <button class="tabbtn" data-tab="t-money" onclick="tab('t-money')">Tiền
+      {% if ns.bonus_pending + ns.fines_open %}<span class="cnt">{{ ns.bonus_pending + ns.fines_open }}</span>{% endif %}</button>
+    <button class="tabbtn" data-tab="t-plan" onclick="tab('t-plan')">Lịch xe</button>
+  </div>
+
+  <!-- ══════════ TAB 1: HÔM NAY ══════════ -->
+  <div class="tabpane" id="t-today">
+
+    {# ── 1. TRẠNG THÁI XE ── #}
+    {% if rental_now %}
+      <div class="van rent">
+        <div class="k">Xe đang cho khách thuê</div>
+        <div class="v">{{ rental_now.rental_start.strftime('%H:%M') }} – {{ rental_now.rental_end.strftime('%H:%M %d/%m') }}</div>
+        <div class="m">{% if rental_now.rental_customer %}Khách: {{ rental_now.rental_customer }}{% if rental_now.rental_phone %} · {{ rental_now.rental_phone }}{% endif %}{% else %}Không ghi tên khách{% endif %}</div>
+      </div>
+    {% elif open_sh %}
+      <div class="van run">
+        <div class="k">Xe đang chạy</div>
+        <div class="v">{{ open_sh.full_name }}</div>
+        <div class="m">
+          {{ 'Chạy khoán' if open_sh.mode == 'flat' else 'Chạy app' }} · vào ca {{ open_sh.started_at.strftime('%H:%M %d/%m') }}
+          · ODO đầu {{ open_sh.odo_start }}
+          {% for x in live %}{% if x.op and x.op.id == open_sh.id %} · đã chạy {{ x.minutes // 60 }}h{{ '%02d' | format(x.minutes % 60) }}{% endif %}{% endfor %}
+        </div>
+      </div>
+    {% else %}
+      <div class="van idle">
+        <div class="k">Xe đang rảnh</div>
+        <div class="v">Không có ca nào đang mở</div>
+        <div class="m">
+          {% set _le = live | selectattr('last_end') | list %}
+          {% if _le %}Hết ca gần nhất: {% for x in _le %}{{ x.full_name }} lúc {{ x.last_end.strftime('%H:%M %d/%m') }}{% if not loop.last %} · {% endif %}{% endfor %}{% else %}Chưa có ca nào được ghi nhận.{% endif %}
+        </div>
+      </div>
+    {% endif %}
+
+    {# ── 2. CẦN THẦY XỬ LÝ (1 dòng / 1 ca) ── #}
+    {% if ns.todo or ns.bonus_pending or ns.fines_open or ns.link_exp %}
+    <div class="todo">
+      <h4>⚠️ Cần thầy xử lý</h4>
+      {% for r in today_rows %}
+        {% if r.mismatch or not r.verified %}
+        <div class="it">
+          <span class="pill {% if r.mismatch %}bad{% else %}warn{% endif %}">
+            {% if r.mismatch %}Ảnh cần xem{% else %}Chờ duyệt{% endif %}</span>
+          <span class="t">{{ r.full_name }} · ca #{{ r.shift_id }} · {{ (r.gross or 0) | vnd }} đ{% if r.mismatch and not r.verified %} · chưa duyệt{% endif %}</span>
+          {% if r.mismatch %}
+            <a class="pill gray" href="/admin/anh?shift_id={{ r.shift_id }}#shift-{{ r.shift_id }}"
+               style="text-decoration:none;padding:8px 11px">Xem ảnh</a>
+          {% else %}
+            <form method="post" action="/admin/approve/{{ r.shift_id }}" style="margin:0"
+                  onsubmit="return confirm('Duyệt ca #{{ r.shift_id }} của {{ r.full_name }} · {{ (r.gross or 0) | vnd }} đ?')">
+              <button class="sm">Duyệt</button></form>
+          {% endif %}
+        </div>
+        {% endif %}
+      {% endfor %}
+      {% for o in open_rows if (now - o.started_at).total_seconds() > 43200 %}
+      <div class="it">
+        <span class="pill warn">Ca mở quá lâu</span>
+        <span class="t">{{ o.full_name }} mở từ {{ o.vao }}{% if o.started_at.strftime('%d/%m') != today[8:10] ~ '/' ~ today[5:7] %} (từ hôm trước){% endif %} — chưa kết thúc</span>
+      </div>
+      {% endfor %}
+      {% if ns.bonus_pending %}
+      <div class="it"><span class="pill warn">Thưởng tháng</span>
+        <span class="t">{{ ns.bonus_pending }} khoản chờ duyệt</span>
+        <button class="sm" onclick="tab('t-money')">Xem</button></div>
+      {% endif %}
+      {% if ns.fines_open %}
+      <div class="it"><span class="pill warn">Phạt nguội</span>
+        <span class="t">{{ ns.fines_open }} vụ chưa xử lý (tài xế tự chịu)</span>
+        <button class="sm" onclick="tab('t-money')">Xem</button></div>
+      {% endif %}
+      {% if ns.link_exp %}
+      <div class="it"><span class="pill bad">Link hết hạn</span>
+        <span class="t">{{ ns.link_exp }} link điểm danh đã hết hạn</span>
+        <button class="sm" onclick="tab('t-drivers')">Xem</button></div>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {# ── 3. HAI SỐ CHÍNH ── #}
+    <div class="stats">
+      <div class="stat hero">
+        <div class="lb">Doanh thu ngày {{ today[8:10] }}/{{ today[5:7] }}</div>
+        <div class="vl">{{ today_total | vnd }} đ</div>
+      </div>
+      <div class="stat"><div class="lb">Thầy nhận hôm nay</div><div class="vl">{{ today_owner_total | vnd }} đ</div></div>
+    </div>
+    <div class="sumbar">
+      {{ today_rows | length }} ca hôm nay{% if open_rows %} · {{ open_rows | length }} ca đang chạy{% endif %}
+      · tính từ 00:00 hôm nay
+    </div>
+
+    {# ── 3b. TỔNG QUAN THÁNG ── #}
+    {% if mcur %}
+    <div class="card mcard">
+      <div class="mhead"><span>📅 Tháng {{ mnow[5:7] }}/{{ mnow[0:4] }}</span>
+        <a href="/admin/thang/{{ mnow }}">Chi tiết →</a></div>
+      <div class="mgrid">
+        <div class="mcell"><span>Doanh thu app</span><b>{{ mcur.app_gross | vnd }} đ</b></div>
+        <div class="mcell"><span>Thầy nhận</span><b class="g">{{ mcur.owner_revenue | vnd }} đ</b></div>
+        <div class="mcell"><span>Tài xế nhận</span><b>{{ mcur.driver_total | vnd }} đ</b></div>
+        <div class="mcell"><span>Còn phải thu</span><b class="w">{{ (due_now + due_prev) | vnd }} đ</b></div>
+      </div>
+      <div class="mnote">{{ mcur.n_shifts }} ca · {{ mcur.km }} km{% if due_prev %} · nợ tháng trước {{ due_prev | vnd }} đ{% endif %}</div>
+    </div>
+    {% endif %}
+
+    {# ── 4. CA HÔM NAY ── #}
+    <div class="card">
+      <h3>🕒 Ca của ngày hôm nay</h3>
+      {% if today_rows %}
+        {% for r in today_rows %}
+        <div class="row {% if r.mismatch %}bad{% endif %}">
+          <div class="top">
+            <div>
+              <div class="name">{{ r.full_name }}
+                <span class="pill {% if r.day_type == 'flat' %}warn{% endif %}">{{ 'Khoán' if r.day_type == 'flat' else 'App' }}</span>
+                {% if r.verified %}<span class="pill">✓ đã duyệt</span>{% endif %}
+              </div>
+              <div class="muted">
+                {{ r.started_at.strftime('%d/%m %H:%M') }}{% if r.ended_at %} → {{ r.ended_at.strftime('%H:%M %d/%m') }}{% else %} → đang chạy{% endif %}{% if r.km_run %} · {{ r.km_run }} km{% endif %}
+              </div>
+            </div>
+            <div class="money">{{ (r.gross or 0) | vnd }} đ</div>
+          </div>
+          <div class="chips">
+            <span class="chip">App ròng <b>{{ (r.net_part or 0) | vnd }}</b></span>
+            <span class="chip">Thưởng <b>{{ (r.bonus_part or 0) | vnd }}</b></span>
+            {% if r.outside_amount %}<span class="chip">Ngoài app <b>{{ r.outside_amount | vnd }}</b></span>{% endif %}
+            <span class="chip">{% if r.day_type == 'flat' %}Thầy (khoán)<b>{{ (r.owner_part or 0) | vnd }}</b>{% else %}Thầy <b>{{ (r.owner_part or 0) | vnd }}</b>{% endif %}</span>
+          </div>
+          {% if r.prev_part %}
+          {% endif %}
+          <div class="acts">
+            <button class="sm ddbtn" data-sid="{{ r.shift_id }}" data-day="{{ r.day }}" onclick="ddToggle(this)">▾ Chi tiết ảnh ngày {{ r.day.strftime('%d/%m') }}</button>
+            {% if r.mismatch %}
+              <a class="plainbtn" href="/admin/anh?shift_id={{ r.shift_id }}"><button class="sm" style="background:#fdeeee;color:#b3261e">🔍 Trang ảnh đầy đủ</button></a>
+              {% if not r.verified %}<form method="post" action="/admin/approve/{{ r.shift_id }}" style="margin:0"><button class="sm">Duyệt ca #{{ r.shift_id }}</button></form>{% endif %}
+            {% elif r.verified %}
+              <span class="pill">Đã duyệt xong</span>
+            {% else %}
+              <form method="post" action="/admin/approve/{{ r.shift_id }}" style="margin:0"
+                    onsubmit="return confirm('Duyệt ca #{{ r.shift_id }} của {{ r.full_name }} · {{ (r.gross or 0) | vnd }} đ?')">
+                <button class="sm">✓ Duyệt ca #{{ r.shift_id }}</button></form>
+              <a class="plainbtn" href="/admin/anh?shift_id={{ r.shift_id }}"><button class="sm">Trang ảnh</button></a>
+            {% endif %}
+          </div>
+          <div class="ddbox" id="dd-{{ r.shift_id }}" hidden></div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="muted">Hôm nay chưa có số liệu.</div>
+      {% endif %}
+
+      {# tài xế còn lại — 1 dòng tóm tắt #}
+      {% for x in live %}{% if not x.op %}
+      <div class="muted" style="margin-top:8px">· {{ x.full_name }}: {% if x.last_end %}đã hết ca {{ x.last_end.strftime('%H:%M %d/%m') }}{% else %}chưa vào ca{% endif %} · hôm nay {{ x.today_n }} ca, {{ x.today_gross | vnd }} đ</div>
+      {% endif %}{% endfor %}
+    </div>
+  </div>
+
+  <!-- ══════════ TAB 2: TÀI XẾ ══════════ -->
+  <div class="tabpane" id="t-drivers">
+    {% for s in settle %}
+    {% set dr = (drivers | selectattr('id', 'equalto', s.id) | list | first) %}
+    {% set lv = (live | selectattr('id', 'equalto', s.id) | list | first) %}
+    <div class="card">
+      <div class="top" style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
+        <div>
+          <div class="name" style="font-size:16px">{{ s.full_name }}
+            {% if lv and lv.op %}<span class="pill">🟢 đang chạy</span>
+            {% elif lv and lv.last_end %}<span class="pill gray">hết ca {{ lv.last_end.strftime('%H:%M') }}</span>
+            {% else %}<span class="pill gray">chưa vào ca</span>{% endif %}
+          </div>
+          <div class="muted">{{ dr.phone if dr else '' }} · {{ s.shifts }} ca · {{ s.km }} km tháng này</div>
+        </div>
+        <div class="money" style="text-align:right">{{ s.receivable | vnd }} đ
+          <div class="muted" style="font-weight:400">còn phải trả thầy</div></div>
+        </div>
+        {% set pd = (prev_due.get(s.id) if prev_due else None) %}
+        {% if pd and pd.total %}
+        <div class="muted" style="text-align:right;margin-top:-2px;color:#b3261e;font-size:12px">
+        + nợ tháng trước <b>{{ pd.total | vnd }}đ</b>
+        {%- for p in pd.months %} <span style="color:#647a71">({{ p.month[5:7] }}/{{ p.month[0:4] }}: {{ p.due | vnd }})</span>{% endfor %}
+        → <b>tổng phải trả {{ (s.receivable + pd.total) | vnd }}đ</b>
+        </div>
+        {% endif %}
+
+      <div class="chips" style="margin-top:10px">
+        <span class="chip">Phần thầy (50/50) <b>{{ s.owner_share | vnd }}</b></span>
+        {% if s.bonus_owner %}<span class="chip">Thưởng đã duyệt <b>{{ s.bonus_owner | vnd }}</b></span>{% endif %}
+        {% if s.flat_total %}<span class="chip">Khoán chưa thu <b>{{ s.flat_total | vnd }}</b></span>{% endif %}
+        <span class="chip">Đã trả <b>{{ s.paid | vnd }}</b></span>
+      </div>
+      {% if s.fines %}<div class="muted" style="margin-top:6px">Phạt nguội <b>{{ s.fines | vnd }} đ</b> — tài xế tự chịu, tính riêng, không vào phần chia.</div>{% endif %}
+      {% if s.bonus_pending %}<div class="note w" style="margin:8px 0 0">Thưởng chờ duyệt {{ s.bonus_pending | vnd }} đ — <a href="#" onclick="tab('t-money');return false;">sang tab Tiền để duyệt</a></div>{% endif %}
+
+      <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        {% if s.receivable > 0 %}
+        <button class="sm" style="background:#eafaf0;color:#0b7a4d;font-weight:800"
+                onclick="pickDriver({{ s.id }})">💵 Ghi nhận trả {{ s.receivable | vnd }} đ</button>
+        {% endif %}
+        {% if dr %}
+        <a class="plainbtn" href="/c/{{ dr.login_token }}" target="_blank"><button class="sm">Mở trang tài xế ↗</button></a>
+        <form method="post" action="/admin/drivers/{{ dr.id }}/token" style="margin:0"
+              onsubmit="return confirm('Cấp link mới cho {{ s.full_name }}? Link cũ mất hiệu lực ngay.')">
+          <button class="sm">↻ Cấp link mới</button></form>
+        <span class="muted" style="align-self:center">
+          {% if dr.login_token_expires_at %}
+            {% if dr.login_token_expires_at < now %}<span class="pill bad">link đã hết hạn</span>
+            {% else %}link hạn {{ dr.login_token_expires_at.strftime('%d/%m/%Y') }}{% endif %}
+          {% else %}link không hạn{% endif %}
+        </span>
+        {% endif %}
+      </div>
+      <div class="muted" style="margin-top:8px"><a href="/admin/thang">Xem chi tiết doanh thu tháng →</a></div>
+    </div>
+    {% endfor %}
+    <div class="card"><div class="muted">Link điểm danh có hạn 30 ngày. Nghi bị lộ → cấp link mới, link cũ mất hiệu lực ngay.</div></div>
+  </div>
+
+  <!-- ══════════ TAB 3: TIỀN ══════════ -->
+  <div class="tabpane" id="t-money">
+    <div class="stats">
+      <div class="stat hero">
+        <div class="lb">Thu nhập của thầy — tháng {{ owner.month[5:7] }}/{{ owner.month[0:4] }}</div>
+        <div class="vl">{{ owner.owner_revenue | vnd }} đ</div>
+      </div>
+      <div class="stat"><div class="lb">Chia 50/50</div><div class="vl">{{ owner.owner_share | vnd }} đ</div></div>
+      <div class="stat"><div class="lb">Khoán đã thu</div><div class="vl">{{ owner.flat_collected | vnd }} đ</div></div>
+    </div>
+    <div class="sumbar">Thưởng tháng đã duyệt (phần thầy): {{ owner.bonus_owner | vnd }} đ · Phạt nguội {{ owner.fines_passthrough | vnd }} đ là tiền thu hộ CSGT, không tính vào thu nhập.</div>
+
+    {# ── thưởng chờ duyệt đặt TRƯỚC ── #}
+    {% set pend = bonuses | selectattr('status', 'equalto', 'pending') | list %}
+    {% if pend %}
+    <div class="card" style="border-color:#f3d9a4;background:#fffdf6">
+      <h3>🎁 Thưởng chờ duyệt ({{ pend | length }})</h3>
+      {% for b in pend %}
+      <div class="row" style="border-color:#f1e3c4">
+        <div class="top">
+          <div><div class="name">{{ b.full_name or '—' }}</div>
+            <div class="muted">Tháng {{ b.month[5:7] }}/{{ b.month[0:4] }}{% if b.program %} · {{ b.program }}{% endif %}</div></div>
+          <div class="money">{{ b.amount | vnd }} đ</div>
+        </div>
+        <div class="muted" style="margin-top:6px">Duyệt xong chia 50/50 → thầy nhận <b>{{ (b.amount // 2) | vnd }} đ</b></div>
+        <div class="acts" style="display:flex;gap:8px;margin-top:9px">
+          <form method="post" action="/admin/bonus/{{ b.id }}/confirm" style="margin:0"
+                onsubmit="return confirm('Duyệt thưởng {{ b.amount | vnd }}đ cho {{ b.full_name }}?')">
+            <button class="sm">Duyệt</button></form>
+          <form method="post" action="/admin/bonus/{{ b.id }}/reject" style="margin:0"
+                onsubmit="return confirm('Từ chối khoản thưởng này?')">
+            <button class="sm danger">Từ chối</button></form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {# ── công nợ + ghi nhận trả tiền ── #}
+    <div class="card">
+      <h3>💵 Ghi nhận tài xế trả tiền</h3>
+      <div style="margin-bottom:10px">
+        {% for s in settle %}
+        {% set pd = (prev_due.get(s.id) if prev_due else None) %}
+        <button class="sm" style="width:100%;text-align:left;margin-bottom:6px;background:#f2f6f4"
+                onclick="pickDriver({{ s.id }})">
+          {{ s.full_name }} — còn phải trả <b>{{ s.receivable | vnd }} đ</b>
+          {%- if pd and pd.total %}<span style="color:#b3261e"> + nợ cũ {{ pd.total | vnd }} → <b>{{ (s.receivable + pd.total) | vnd }} đ</b></span>{% endif %}
+        </button>
+        {% endfor %}
+      </div>
+      <form method="post" action="/admin/payment" id="payForm" onsubmit="return confirmPay()">
+        <div class="form-grid">
+          <div><label>Tài xế</label>
+            <select name="driver_id" id="payDriver" onchange="syncDue()">
+              {% for s in settle %}<option value="{{ s.id }}">{{ s.full_name }}</option>{% endfor %}
+            </select></div>
+          <div><label>Số tiền (đ)</label><input type="number" name="amount" id="payAmount" required step="1000" placeholder="Bấm nút điền công nợ hoặc tự nhập"></div>
+          <div><label>Ngày</label><input type="date" name="paid_on" value="{{ today }}" required></div>
+          <div><label>Hình thức</label><select name="method" id="payMethod"><option value="cash">Tiền mặt</option><option value="bank">Chuyển khoản</option></select></div>
+          <div class="full"><button class="sm" type="button" onclick="fillDue()">Điền toàn bộ công nợ</button></div>
+          <div class="full muted" id="dueHint"></div>
+          <div class="full"><button class="block" type="submit">Ghi nhận thanh toán</button></div>
+        </div>
+      </form>
+
+      {% if payments %}
+      <div style="margin-top:12px">
+        {% for p in payments %}
+        <div class="row hist" style="padding:9px 11px;{% if loop.index > 3 %}display:none{% endif %}">
+          <div class="top"><div><b>{{ p.full_name }}</b> <span class="muted">{{ p.paid_on.strftime('%d/%m/%Y') }}</span></div>
+            <div class="money">{{ p.amount | vnd }} đ</div></div>
+          <div class="muted">{{ 'Tiền mặt' if p.method == 'cash' else 'Chuyển khoản' }}</div>
+        </div>
+        {% endfor %}
+        {% if payments | length > 3 %}
+        <button class="sm" onclick="showMore(this,'hist')">Xem thêm ({{ payments | length - 3 }})</button>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    {# ── phạt nguội: chuyển sang tab Tiền ── #}
+    <div class="card">
+      <h3>🚦 Phạt nguội <span class="muted" style="font-weight:400">(tài xế tự chịu — thu hộ CSGT)</span></h3>
+      <form method="post" action="/admin/fine" onsubmit="return confirmFine()">
+        <div class="form-grid">
+          <div class="full"><label>Thời điểm vi phạm</label><input type="datetime-local" name="violated_at" required></div>
+          <div><label>Số tiền (đ)</label><input type="number" name="amount" id="fineAmount" step="50000" required placeholder="500000"></div>
+          <div><label>Lỗi</label><input name="violation" placeholder="VD: vượt đèn đỏ"></div>
+          <div class="full"><label>Địa điểm</label><input name="location" placeholder="VD: Ngã tư Khuất Duy Tiến"></div>
+          <div class="full"><button class="block" type="submit">Ghi nhận phạt</button></div>
+        </div>
+        <input type="hidden" name="vehicle_id" value="{{ vehicle.id if vehicle else 1 }}">
+      </form>
+      <div class="muted" style="margin-top:8px">
+        Theo dõi phạt <b>từ {{ track_from or '29/11/2026' }}</b>. Tự gán: trong giờ khách thuê → trong ca tài xế → sát giờ giao ca.
+        Phạt trong giờ khách thuê vẫn trừ tài xế giao xe. Khoản này <b>không</b> cộng vào doanh thu hay phần chia 50/50.
+      </div>
+      {% if fines %}
+      {% set fines_sorted = (fines | rejectattr('status', 'equalto', 'paid') | list) + (fines | selectattr('status', 'equalto', 'paid') | list) %}
+      <div style="margin-top:12px">
+        {% for f in fines_sorted %}
+        <div class="row fine" style="padding:9px 11px;{% if loop.index > 4 %}display:none{% endif %}{% if f.status == 'legacy' %}opacity:.75{% endif %}">
+          <div class="top">
+            <div><div class="name" style="font-size:14px">{{ f.violation or 'Vi phạm' }}</div>
+              <div class="muted">{{ f.violated_at.strftime('%H:%M %d/%m/%Y') if f.violated_at else '—' }}{% if f.location %} · {{ f.location }}{% endif %}</div></div>
+            <div class="money">{{ f.amount | vnd }} đ</div>
+          </div>
+          <div class="chips">
+            <span class="chip">Tài xế <b>{{ f.full_name or '—' }}</b></span>
+            <span class="chip">{% if f.status == 'legacy' %}treo (tính sau){% elif f.status == 'open' %}chưa xử lý{% elif f.status == 'paid' %}đã nộp{% else %}{{ f.status }}{% endif %}</span>
+            {% if not f.amount %}<span class="chip" style="background:#fde8e8;color:#b3261e">chưa có số tiền</span>{% endif %}
+            {% if f.confidence == 'rental' %}<span class="chip">trong giờ khách thuê</span>
+            {% elif f.confidence == 'overlap' %}<span class="chip">giao ca</span>
+            {% elif f.confidence == 'high' %}<span class="chip">trong ca</span>{% endif %}
+          </div>
+          {% if f.status != 'paid' %}
+          <div class="acts" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:9px;align-items:flex-end">
+            <form method="post" action="/admin/fine/{{ f.id }}/set" style="margin:0;display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">
+              <div><label style="margin:0 0 3px">Số tiền (đ)</label>
+                <input type="number" name="amount" value="{{ f.amount or '' }}" step="50000" style="width:130px;padding:9px"></div>
+              <div><label style="margin:0 0 3px">Tài xế chịu</label>
+                <select name="assigned_driver" style="width:140px;padding:9px">
+                  <option value="">— chưa gán —</option>
+                  {% for d in drivers %}<option value="{{ d.id }}" {% if f.assigned_driver == d.id %}selected{% endif %}>{{ d.full_name }}</option>{% endfor %}
+                </select></div>
+              <button class="sm">Lưu</button>
+            </form>
+            <form method="post" action="/admin/fine/{{ f.id }}/paid" style="margin:0"
+                  onsubmit="return confirm('Đánh dấu đã nộp phạt {{ f.amount | vnd }} đ?')">
+              <button class="sm" style="background:#eafaf0;color:#0b7a4d">✓ Đã nộp CSGT</button></form>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+        {% if fines | length > 4 %}
+        <button class="sm" onclick="showMore(this,'fine')">Xem thêm ({{ fines | length - 4 }})</button>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ══════════ TAB 4: LỊCH XE ══════════ -->
+  <div class="tabpane" id="t-plan">
+    <div class="card">
+      <h3>📅 Ngày đã đặt</h3>
+      {% if plans %}
+        {% for p in plans %}
+        <div class="row" style="padding:10px 12px">
+          <div class="top">
+            <div><b>{{ p.day.strftime('%d/%m/%Y') }}</b>
+              <span class="pill {% if p.day_type == 'off' %}gray{% elif p.day_type == 'flat' %}warn{% endif %}">
+                {{ 'Chia 50/50' if p.day_type == 'share50' else ('Khoán' if p.day_type == 'flat' else 'Xe nghỉ') }}</span>
+            </div>
+            <div class="money">{% if p.day_type == 'flat' %}{{ p.flat_fee | vnd }} đ{% endif %}</div>
+          </div>
+          <div class="muted">
+            {% if p.rental_start %}Khách thuê {{ p.rental_start.strftime('%H:%M') }}–{{ p.rental_end.strftime('%H:%M') }}{% if p.rental_end.strftime('%d/%m') != p.rental_start.strftime('%d/%m') %} (hôm sau){% endif %}{% endif %}
+            {% if p.rental_customer %} · {{ p.rental_customer }}{% endif %}{% if p.rental_phone %} · {{ p.rental_phone }}{% endif %}
+            {% if p.day_type == 'flat' %} · {% if p.flat_paid %}đã thu tiền{% else %}<b style="color:#8a5b00">chưa thu khoán</b>{% endif %}{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}<div class="muted">Chưa đặt ngày nào. Bên dưới là form đặt ngày.</div>{% endif %}
+    </div>
+
+    <div class="card">
+      <h3>➕ Đặt ngày mới</h3>
+      <form method="post" action="/admin/dayplan" id="planForm">
+        <label>Loại ngày</label>
+        <div class="seg" id="segType">
+          <label class="on" data-v="share50"><input type="radio" name="day_type" value="share50" checked><span>Chia 50/50</span></label>
+          <label data-v="flat"><input type="radio" name="day_type" value="flat"><span>Khoán</span></label>
+          <label data-v="off"><input type="radio" name="day_type" value="off"><span>Xe nghỉ</span></label>
+        </div>
+        <div class="form-grid" style="margin-top:9px">
+          <div class="full"><label>Ngày</label><input type="date" name="day" value="{{ today }}" required></div>
+
+          <div class="full only-flat" style="display:none"><label>Giá khoán full ngày (đ)</label>
+            <input type="number" name="flat_fee" value="600000" step="50000"></div>
+          <div class="only-flat" style="display:none"><label>Ai trả khoán</label>
+            <select name="flat_driver_id">{% for d in drivers %}<option value="{{ d.id }}">{{ d.full_name }}</option>{% endfor %}</select></div>
+          <div class="only-flat" style="display:none"><label>Hình thức thu</label>
+            <select name="flat_paid_method"><option value="cash">Tiền mặt</option><option value="bank">Chuyển khoản</option></select></div>
+          <div class="only-flat" style="display:none"><label>Khách thuê từ</label><input type="time" name="rental_from" value="06:00"></div>
+          <div class="only-flat" style="display:none"><label>đến</label><input type="time" name="rental_to" value="22:00"></div>
+          <div class="only-flat" style="display:none"><label>Khách thuê (tên)</label><input name="rental_customer" placeholder="VD: anh Hùng"></div>
+          <div class="only-flat" style="display:none"><label>SĐT khách</label><input name="rental_phone" placeholder="09xx"></div>
+          <div class="only-flat full" style="display:none">
+            <label style="display:flex;gap:8px;align-items:center;font-size:13.5px">
+              <input type="checkbox" name="flat_paid" checked style="width:auto"> Đã thu tiền khoán ngay</label>
+          </div>
+
+          <div class="full"><button class="block" type="submit" id="planBtn">Lưu: chia 50/50</button></div>
+        </div>
+        <input type="hidden" name="vehicle_id" value="{{ vehicle.id if vehicle else 1 }}">
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>⚙️ Quản lý hệ thống</h3>
+      <div style="display:grid;gap:9px">
+        <a class="plainbtn" href="/admin/thang"><button class="block" style="background:#eef4f1;color:#0b7a4d">📊 Chi tiết doanh thu theo tháng</button></a>
+        <a class="plainbtn" href="/admin/anh"><button class="block" style="background:#eef4f1;color:#0b7a4d">🖼 Ảnh vận doanh</button></a>
+        <a class="plainbtn" href="/nhap-lieu"><button class="block" style="background:#eef4f1;color:#0b7a4d">✍️ Trang nhập liệu</button></a>
+        <a class="plainbtn" href="/admin/users"><button class="block" style="background:#eef4f1;color:#0b7a4d">👥 Người dùng</button></a>
+        <a class="plainbtn" href="/admin/password"><button class="block" style="background:#eef4f1;color:#0b7a4d">🔑 Đổi mật khẩu</button></a>
+        <a class="plainbtn" href="/admin/logout"><button class="block" style="background:#fdeeee;color:#b3261e">Đăng xuất</button></a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="dirtyBar">Đang nhập — tạm dừng tự cập nhật trang</div>
+
+<script>
+/* ── tab ── */
+function tab(id){
+  document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('on', p.id === id));
+  document.querySelectorAll('.tabbtn').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  try { localStorage.setItem('adminTab', id); } catch(e){}
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+(function(){
+  var saved='t-today';
+  try { saved = localStorage.getItem('adminTab') || 't-today'; } catch(e){}
+  if (!document.getElementById(saved)) saved='t-today';
+  tab(saved);
+})();
+
+/* ── công nợ: bấm chọn tài xế → điền sẵn ── */
+var DUE = { {% for s in settle %}{{ s.id }}: {{ s.receivable + (prev_due.get(s.id).total if (prev_due and prev_due.get(s.id)) else 0) }}{% if not loop.last %}, {% endif %}{% endfor %} };
+var NAME = { {% for s in settle %}{{ s.id }}: "{{ s.full_name }}"{% if not loop.last %}, {% endif %}{% endfor %} };
+function pickDriver(id){
+  var sel = document.getElementById('payDriver');
+  if (sel){ sel.value = id; }
+  syncDue();
+  tab('t-money');
+  var f = document.getElementById('payForm');
+  if (f) f.scrollIntoView({block:'center', behavior:'smooth'});
+  var a = document.getElementById('payAmount');
+  if (a) a.focus();
+}
+function syncDue(){
+  var sel = document.getElementById('payDriver'); if (!sel) return;
+  var id = Number(sel.value), due = DUE[id] || 0;
+  var hint = document.getElementById('dueHint');
+  if (hint) hint.innerHTML = 'Còn phải trả thầy: <b>' + due.toLocaleString('vi-VN') + ' đ</b>';
+}
+function fillDue(){
+  var sel = document.getElementById('payDriver'); if (!sel) return;
+  var due = DUE[Number(sel.value)] || 0;
+  var a = document.getElementById('payAmount');
+  if (a){ a.value = due > 0 ? due : ''; }
+}
+function confirmPay(){
+  var sel = document.getElementById('payDriver'), a = document.getElementById('payAmount'),
+      dt = document.querySelector('#payForm input[name=paid_on]'),
+      m = document.getElementById('payMethod');
+  if (!sel || !a) return true;
+  var due = DUE[Number(sel.value)] || 0;
+  var val = Number(a.value || 0);
+  if (due > 0 && val > due) {
+    if (!confirm('Số tiền ' + val.toLocaleString('vi-VN') + ' đ LỚN HƠN công nợ ' +
+                 due.toLocaleString('vi-VN') + ' đ của ' + NAME[Number(sel.value)] +
+                 '.\nVẫn ghi nhận (sẽ thành trả thừa)?')) return false;
+  }
+  var money = val.toLocaleString('vi-VN');
+  var when = dt && dt.value ? dt.value.split('-').reverse().join('/') : '';
+  var how = m && m.value === 'bank' ? 'chuyển khoản' : 'tiền mặt';
+  if (!confirm('Ghi nhận ' + NAME[Number(sel.value)] + ' trả ' + money + ' đ bằng ' + how + ' ngày ' + when + '?')) return false;
+  var b = document.querySelector('#payForm button[type=submit]');
+  if (b){ b.disabled = true; b.textContent = 'Đang lưu...'; }
+  return true;
+}
+function confirmFine(){
+  var a = document.getElementById('fineAmount');
+  if (a && Number(a.value || 0) > 0 && !confirm('Ghi nhận phạt ' + Number(a.value).toLocaleString('vi-VN') + ' đ (tài xế tự chịu)?')) return false;
+  return true;
+}
+
+/* ── xem thêm ── */
+function showMore(btn, cls){
+  document.querySelectorAll('.' + cls).forEach(function(el){ el.style.display = 'block'; });
+  btn.style.display = 'none';
+}
+
+/* ── lịch xe: ẩn/hiện trường theo loại ngày ── */
+(function(){
+  var seg = document.getElementById('segType'); if (!seg) return;
+  var btn = document.getElementById('planBtn');
+  function apply(v){
+    document.querySelectorAll('.only-flat').forEach(function(el){
+      el.style.display = (v === 'flat') ? '' : 'none';
+    });
+    seg.querySelectorAll('label').forEach(function(l){ l.classList.toggle('on', l.dataset.v === v); });
+    if (btn) btn.textContent = v === 'flat' ? 'Lưu: ngày khoán full' : (v === 'off' ? 'Lưu: xe nghỉ' : 'Lưu: chia 50/50');
+  }
+  seg.querySelectorAll('input[name=day_type]').forEach(function(r){
+    r.addEventListener('change', function(){ apply(r.value); });
+  });
+  apply('share50');
+})();
+
+/* ── chống mất dữ liệu: đã sửa form thì KHÔNG tự refresh ── */
+var DIRTY = false;
+document.querySelectorAll('form').forEach(function(f){
+  f.addEventListener('input', function(){ DIRTY = true; document.getElementById('dirtyBar').style.display = 'block'; });
+  f.addEventListener('change', function(){ DIRTY = true; document.getElementById('dirtyBar').style.display = 'block'; });
+});
+let _t = null;
+function scheduleRefresh(){
+  clearTimeout(_t);
+  _t = setTimeout(function(){
+    if (DIRTY) return;
+    const a = document.activeElement;
+    if (a && /INPUT|SELECT|TEXTAREA/.test(a.tagName)) { scheduleRefresh(); return; }
+    location.reload();
+  }, 60000);
+}
+document.addEventListener('focusin', function(){ clearTimeout(_t); });
+document.addEventListener('focusout', scheduleRefresh);
+scheduleRefresh();
+window.addEventListener('beforeunload', function(){
+  if (DIRTY) { /* trình duyệt tự hỏi nếu cần */ }
+});
+</script>
+<div id="lb" onclick="if(event.target.id==='lb')lbClose()">
+  <div id="lbtitle"></div>
+  <img id="lbimg" alt="">
+  <div id="lbbar">
+    <button onclick="lbPrev()">◀ Trước</button>
+    <a id="lborig" href="#" target="_blank" rel="noopener">Mở ảnh gốc</a>
+    <button onclick="lbNext()">Sau ▶</button>
+    <button onclick="lbClose()">✕ Đóng</button>
+  </div>
+</div>
+<script>
+var DDCACHE = {}, DDCRENDER = {}, LBLIST = [], LBIDX = 0;
+function money(v){ return (v||0).toLocaleString('vi-VN'); }
+function ddToggle(btn){
+  var sid = btn.getAttribute('data-sid');
+  var day = btn.getAttribute('data-day') || '';
+  var box = document.getElementById('dd-' + sid);
+  if (!box) return;
+  var closedLabel = '▾ Chi tiết ảnh ngày ' + (day ? day.slice(8,10) + '/' + day.slice(5,7) : '');
+  if (!box.hidden){ box.hidden = true; btn.textContent = closedLabel; return; }
+  box.hidden = false;
+  btn.textContent = '▴ Thu gọn';
+  var key = sid + '|' + day;
+  if (DDCACHE[key]) { box.innerHTML = DDCRENDER[key]; return; }
+  box.innerHTML = '<div class="ddhead">Đang tải số liệu…</div>';
+  fetch('/admin/shift/' + sid + '/days?day=' + encodeURIComponent(day), {credentials:'same-origin'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(d){
+      var html = ddRender(d);
+      DDCACHE[key] = d; DDCRENDER[key] = html; box.innerHTML = html;
+    })
+    .catch(function(e){ box.innerHTML = '<div class="ddhead">Không tải được số liệu (' + e.message + '). Bấm thu gọn rồi mở lại.</div>'; });
+}
+function ddRender(d){
+  var h = '<div class="ddhead">' + d.driver + ' · ca ' + d.started + (d.ended ? ' → ' + d.ended : ' → đang chạy')
+        + (d.km ? ' · ' + d.km + ' km' : '')
+        + (d.n_all > 1 ? ' · <a href="/admin/anh?shift_id=' + d.shift_id + '" style="color:#0a8f5b">xem toàn bộ ca này →</a>' : '')
+        + '</div>';
+  d.days.forEach(function(x, i){
+    var rows = '';
+    rows += drow('Ròng', x.net_part, x.net_cum, x.ocr_net);
+    rows += drow('Thưởng', x.bonus_part, x.bonus_cum, x.ocr_bonus);
+    if (x.outside) rows += '<div class="dcrow"><span class="dclb">Chạy ngoài</span><span class="dcnum">' + money(x.outside) + ' đ</span></div>';
+    var th = '';
+    th += thumb(x.income_url, 'Thu nhập · ' + x.ddm, 'Thiếu ảnh Thu nhập ' + x.ddm,
+                d.driver + ' · Thu nhập ngày ' + x.ddm, x.dup_income);
+    th += thumb(x.bonus_url, 'Thưởng · ' + x.ddm, 'Thiếu ảnh Thưởng ' + x.ddm,
+                d.driver + ' · Thưởng ngày ' + x.ddm, x.dup_bonus);
+    h += '<div class="daycard' + (x.mismatch ? ' bad' : '') + '">'
+       + '<div class="dctop"><span class="dcday">' + x.ddm + ' · ' + x.dow + '</span></div>'
+       + '<div class="dcwhen" style="margin:-2px 0 6px">' + (x.state === 'final' ? 'Số và ảnh gửi lúc ' : 'Tạm chốt lúc ')
+       + (x.captured_at || '—') + '</div>'
+       + (x.day_type === 'flat'
+          ? '<div class="khoan">🏷️ NGÀY KHOÁN · tiền khoán <b>' + money(x.flat_fee) + ' đ</b> (cố định)'
+            + ' — doanh thu vẫn chia 50/50: thầy nhận <b>' + money(x.owner_part) + ' đ</b>'
+            + ' (gồm khoán), tài xế <b>' + money(x.driver_part) + ' đ</b></div>'
+          : '<div class="share50">Chia 50/50 — thầy nhận <b>' + money(x.owner_part) + ' đ</b> · tài xế <b>'
+            + money(x.driver_part) + ' đ</b></div>')
+       + rows
+       + (x.others && x.others.length
+          ? '<div class="otherday">Cùng ngày ' + x.ddm + ' còn ' + x.others.map(function(o){
+              return 'ca #' + o.shift_id + ' (' + money(o.total) + ' đ)';
+            }).join(', ') + ' → <b>tổng cả ngày ' + money(x.day_total) + ' đ</b></div>' : '')
+       + '<div class="thumbs">' + th + '</div></div>';
+  });
+  h += '<div class="ddhead" style="margin-top:6px">Máy đọc số chỉ để đối chiếu — lệch không có nghĩa tài xế khai sai.</div>';
+  return h;
+}
+function drow(lb, part, cum, ocr){
+  var s = '<div class="dcrow"><span class="dclb">' + lb + '</span><span class="dcnum">' + money(part) + ' đ';
+  s += '<small>Khai ' + money(cum) + ' · Máy đọc ' + (ocr === null ? 'không đọc chắc' : money(ocr)) + '</small></span></div>';
+  return s;
+}
+function thumb(url, label, missLabel, title, dup){
+  if (!url) return '<div class="thumb miss">' + missLabel + '</div>';
+  var safeTitle = String(title || '').replace(/"/g, "'");
+  return '<div class="thumb" data-src="' + url + '" data-title="' + safeTitle + '">'
+       + '<img src="' + url + '" alt="' + label + '" loading="lazy">'
+       + '<span>' + label + (dup ? ' <b style="color:#b3261e">trùng ảnh ngày khác!</b>' : '') + '</span></div>';
+}
+document.addEventListener('click', function(e){
+  var el = e.target;
+  while (el && el !== document.body) {
+    if (el.classList && el.classList.contains('thumb') && el.getAttribute('data-src')) {
+      lbOpen(el.getAttribute('data-src'), el.getAttribute('data-title'));
+      return;
+    }
+    el = el.parentNode;
+  }
+});
+function collectThumbs(){
+  LBLIST = [];
+  document.querySelectorAll('#lbimg, .tabpane:not([style*="none"]) .thumb img').forEach(function(im){
+    if (im.id === 'lbimg') return;
+    LBLIST.push(im.getAttribute('src'));
+  });
+}
+function lbOpen(src, title){
+  collectThumbs();
+  LBIDX = LBLIST.indexOf(src); if (LBIDX < 0) LBIDX = 0;
+  document.getElementById('lbimg').src = src;
+  document.getElementById('lbtitle').textContent = decodeURIComponent(title || '');
+  document.getElementById('lborig').href = src;
+  document.getElementById('lb').classList.add('on');
+}
+function lbPrev(){ if (!LBLIST.length) return; LBIDX = (LBIDX - 1 + LBLIST.length) % LBLIST.length; lbShow(); }
+function lbNext(){ if (!LBLIST.length) return; LBIDX = (LBIDX + 1) % LBLIST.length; lbShow(); }
+function lbShow(){
+  var s = LBLIST[LBIDX];
+  document.getElementById('lbimg').src = s;
+  document.getElementById('lborig').href = s;
+}
+function lbClose(){ document.getElementById('lb').classList.remove('on'); document.getElementById('lbimg').src = ''; }
+document.addEventListener('keydown', function(e){
+  if (e.key === 'Escape') lbClose();
+  if (e.key === 'ArrowLeft') lbPrev();
+  if (e.key === 'ArrowRight') lbNext();
+});
+</script>
+</body></html>

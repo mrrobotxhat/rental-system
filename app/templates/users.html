@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Người dùng</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#f6f8f7;color:#14261f;font-size:14.5px}
+header{background:#0b3d2c;color:#fff;padding:13px 16px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:16px} header a{color:#cfe3da;font-size:13px}
+.wrap{max-width:820px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #dbe7e1;border-radius:14px;padding:14px;margin-bottom:14px}
+h3{margin:0 0 12px;font-size:15px;color:#0b3d2c}
+label{display:block;font-size:12px;color:#4b6a5e;font-weight:600;margin-bottom:3px}
+input,select{width:100%;padding:10px;border:1px solid #cfdedc;border-radius:9px;font-size:14.5px}
+button{padding:9px 16px;border:0;border-radius:9px;background:#0a8f5b;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+button.sm{padding:5px 10px;font-size:12.5px}
+button.danger{background:#b3261e}
+button.gray{background:#6b7f77}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+th,td{padding:8px 6px;border-bottom:1px solid #eef3f1;text-align:left}
+th{color:#4b6a5e;font-size:12px;background:#fafcfb}
+.form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;align-items:end}
+.ok{background:#e8f5ef;border:1px solid #b7dccb;color:#0b7a4d;padding:10px 12px;border-radius:9px;font-size:13.5px;margin-bottom:12px}
+.err{background:#fde8e8;border:1px solid #f5c2c2;color:#a11;padding:10px 12px;border-radius:9px;font-size:13.5px;margin-bottom:12px}
+.pill{display:inline-block;border-radius:20px;padding:2px 9px;font-size:11.5px;font-weight:700;background:#e8f5ef;color:#0a8f5b}
+.pill.off{background:#f1f3f2;color:#6b7f77}
+.pill.owner{background:#0b3d2c;color:#fff}
+.muted{color:#6b7f77;font-size:12.5px}
+details{margin-top:10px}
+summary{cursor:pointer;font-size:12.5px;color:#0a8f5b;font-weight:600}
+</style></head><body>
+{% set active = '' %}
+{% set nv_sub = 'Người dùng & phân quyền' %}
+{% include "_nav.html" %}
+<div class="wrap">
+
+{% if msg %}<div class="ok">✓ {{ msg }}</div>{% endif %}
+{% if err %}<div class="err">{{ err }}</div>{% endif %}
+
+<div class="card">
+  <h3>➕ Tạo tài khoản mới</h3>
+  <form method="post" action="/admin/users/create">
+    <div class="form-row">
+      <div><label>Tên đăng nhập</label><input name="username" required autocapitalize="none" placeholder="VD: nhaplieu"></div>
+      <div><label>Mật khẩu (≥8 ký tự)</label><input name="password" required minlength="8" placeholder="VD: NhapLieu@2026"></div>
+      <div><label>Quyền</label><select name="role">
+        <option value="driver">Tài xế (chỉ dữ liệu của mình)</option>
+        <option value="entry">Nhập liệu (chỉ ghi dữ liệu)</option>
+        <option value="owner">Chủ xe (toàn quyền)</option></select></div>
+      <div><label>Gắn với tài xế (nếu quyền Tài xế)</label><select name="driver_id">
+        <option value="">— không —</option>
+        {% for d in drivers_all | default([]) %}<option value="{{ d.id }}">{{ d.full_name }}</option>{% endfor %}
+      </select></div>
+      <div><button type="submit">Tạo</button></div>
+    </div>
+    <div class="muted" style="margin-top:8px">
+      <b>Nhập liệu</b>: vào trang ghi tiền tài xế trả, ghi phạt nguội, đặt ngày khoán — <b>không xem được doanh thu, công nợ, thống kê</b>.<br>
+      <b>Tài xế</b>: đăng nhập riêng tại cùng trang, chỉ thấy ca của mình, tự bắt đầu/kết thúc ca, xem công nợ của mình — <b>không thấy dữ liệu tài xế kia</b>.<br>
+      <b>Chủ xe</b>: xem toàn bộ thống kê, công nợ, quản lý tài khoản.
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Danh sách tài khoản ({{ users | length }})</h3>
+  <table>
+    <tr><th>Tên đăng nhập</th><th>Quyền</th><th>Trạng thái</th><th>Đăng nhập gần nhất</th><th></th></tr>
+    {% for u in users %}
+    <tr>
+      <td><b>{{ u.username }}</b>{% if u.id == user.id %} <span class="muted">(bạn)</span>{% endif %}</td>
+      <td><span class="pill {% if u.role=='owner' %}owner{% endif %}">{{ role_label.get(u.role, u.role) }}</span>
+        {% if u.driver_name %}<span class="muted">· {{ u.driver_name }}</span>{% endif %}</td>
+      <td>{% if u.active %}<span class="pill">đang dùng</span>{% else %}<span class="pill off">đã khoá</span>{% endif %}</td>
+      <td class="muted">{{ u.last_login_at.strftime('%H:%M %d/%m/%Y') if u.last_login_at else '—' }}</td>
+      <td style="text-align:right">
+        {% if u.id != user.id %}
+        <form method="post" action="/admin/users/{{ u.id }}/toggle" style="display:inline">
+          <button class="sm {% if u.active %}danger{% else %}gray{% endif %}">{{ 'Khoá' if u.active else 'Mở khoá' }}</button>
+        </form>
+        {% endif %}
+        <details style="display:inline-block;vertical-align:top">
+          <summary>Đặt lại mật khẩu</summary>
+          <form method="post" action="/admin/users/{{ u.id }}/reset" style="margin-top:6px;min-width:180px">
+            <input name="password" required minlength="8" placeholder="Mật khẩu mới">
+            <button class="sm" style="margin-top:5px">Lưu</button>
+          </form>
+        </details>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h3>🔑 Tài xế (đăng nhập bằng link, không cần mật khẩu)</h3>
+  <div class="muted">Tài xế dùng link riêng để điểm danh ca và khai doanh thu — chỉ thấy dữ liệu của chính mình, không thấy thống kê của chủ xe.</div>
+</div>
+
+</div></body></html>

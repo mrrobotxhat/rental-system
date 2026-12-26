@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Điểm danh ca · {{ driver.full_name }}</title>
+<style>
+:root{--g:#0a8f5b;--g2:#0b7a4d;--bg:#f6f8f7;--line:#e2ece7;--ink:#14261f;--muted:#647a71}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);
+     color:var(--ink);font-size:15.5px}
+header{background:var(--g);color:#fff;padding:13px 15px;position:sticky;top:0;z-index:5}
+header b{font-size:17px}
+header .sub{font-size:12.5px;opacity:.9;margin-top:2px}
+.wrap{padding:13px;max-width:620px;margin:0 auto 40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:15.5px;color:#0b3d2c}
+label{display:block;font-size:13px;color:#3d554b;margin:10px 0 5px;font-weight:700}
+input,select{width:100%;padding:13px 12px;border:1px solid #cfdedc;border-radius:11px;font-size:16px;background:#fff}
+input[type=file]{padding:10px;font-size:14px}
+button{width:100%;padding:16px;border:0;border-radius:13px;font-size:16.5px;font-weight:800;color:#fff;
+       background:var(--g);margin-top:14px;min-height:54px}
+button:active{background:var(--g2)}
+button:disabled{opacity:.65}
+.muted{color:var(--muted);font-size:12.8px;line-height:1.55}
+.pill{display:inline-block;background:#e8f5ef;color:var(--g2);border-radius:20px;padding:3px 10px;
+      font-size:12px;font-weight:800}
+.pill.warn{background:#fff1d6;color:#8a5b00}
+.pill.bad{background:#fde8e8;color:#b3261e}
+.shiftopen{background:#fffdf6;border-color:#f3d9a4}
+.big{font-size:25px;font-weight:800;color:var(--g2);letter-spacing:-.4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:8px}
+.mini{background:#f2f6f4;border-radius:12px;padding:11px}
+.mini .k{font-size:12px;color:var(--muted)}
+.mini .v{font-size:17px;font-weight:800;color:var(--g2);margin-top:3px}
+.alert-err{background:#fdecec;border:1px solid #f5b5b5;color:#8a1c1c;padding:13px 14px;border-radius:12px;
+           margin:10px 12px;font-size:14.5px;white-space:pre-line;line-height:1.5}
+.alert-ok{background:#eafaf0;border:1px solid #a7e0bf;color:#14653c;padding:13px 14px;border-radius:12px;
+          margin:10px 12px;font-size:14.5px;white-space:pre-line}
+.note-w{background:#fff7e6;border:1px solid #f3d9a4;color:#8a5b00;border-radius:12px;padding:11px 13px;
+        font-size:13.5px;line-height:1.5;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+td,th{padding:8px 4px;border-bottom:1px solid #eef3f1;text-align:left}
+th{color:var(--muted);font-size:12px;font-weight:700}
+details{border:1px solid var(--line);border-radius:13px;padding:11px 13px;margin-bottom:12px;background:#fff}
+details>summary{font-weight:800;font-size:14.5px;color:#0b3d2c;cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"▾";float:right;color:var(--muted)}
+details[open]>summary::after{content:"▴"}
+</style></head><body>
+<header>
+  <b>{{ driver.full_name }}</b>
+  <div class="sub">{{ vehicle.plate if vehicle else '' }}{% if vehicle and vehicle.model %} · {{ vehicle.model }}{% endif %} · hưởng {{ driver.share_percent }}% doanh thu</div>
+</header>
+
+{% if err %}<div class="alert-err" id="topAlert">⚠️ {{ err }}</div>{% endif %}
+{% if ok %}<div class="alert-ok">✓ {{ ok }}</div>{% endif %}
+
+<div class="wrap">
+
+{% if active_rental %}
+<div class="note-w">
+  ⚠️ Xe đang cho khách thuê {{ active_rental.rental_start.strftime('%H:%M') }}–{{ active_rental.rental_end.strftime('%H:%M %d/%m') }}
+  {% if active_rental.rental_customer %} · khách: {{ active_rental.rental_customer }}{% endif %}
+  <br>Không điểm danh ca trong giờ này.
+</div>
+{% endif %}
+
+{% if open_shift %}
+<div class="card shiftopen">
+  <h3>⏱️ Ca đang mở</h3>
+  <div>Vào ca: <b>{{ open_shift.started_at.strftime('%H:%M · %d/%m/%Y') }}</b></div>
+  <div>Km đầu ca: <b>{{ open_shift.odo_start }} km</b> · {{ 'Thuê khoán' if open_shift.mode == 'flat' else 'Chạy app' }}</div>
+</div>
+
+{% set close_url = '/c/' ~ driver.login_token ~ '/close' %}
+{% set ocr_url = '/c/' ~ driver.login_token ~ '/ocr-peek' %}
+{% include "_close_form.html" %}
+</div>
+
+<div class="wrap">
+{% else %}
+{% set start_url = '/c/' ~ driver.login_token ~ '/start' %}
+{% include "_start_form.html" %}
+</div>
+
+<div class="wrap">
+{% endif %}
+
+<details>
+  <summary>📅 Ca gần đây</summary>
+  <div style="margin-top:9px">
+  {% if last_shifts %}
+  <table>
+    <tr><th>Ngày</th><th>Km</th><th>Ròng</th><th>Thưởng</th><th>Ngoài</th></tr>
+    {% for s in last_shifts %}
+    <tr>
+      <td>{{ s.started_at.strftime('%d/%m') }}</td>
+      <td>{{ s.km_run or 0 }}</td>
+      <td>{{ (s.app_net_income or 0) | vnd }}</td>
+      <td>{{ (s.app_bonus or 0) | vnd }}</td>
+      <td>{{ (s.outside_amount or 0) | vnd }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<div class="muted">Chưa có ca nào.</div>{% endif %}
+  </div>
+</details>
+
+<div class="muted" style="text-align:center;padding:8px 0 26px">
+  Chia sẻ {{ driver.share_percent }}/{{ 100 - driver.share_percent }} · thắc mắc liên hệ chủ xe
+</div>
+</div>
+
+<script>
+/* tự thu nhỏ ảnh trước khi gửi: 3–12MB → ~300KB */
+(function(){
+  var MAX_SIDE = 1600, QUALITY = 0.85, SKIP_UNDER = 1200 * 1024;
+  function hint(input, text){
+    var el = input.nextElementSibling;
+    if (!el || !el.classList || !el.classList.contains('shrink-hint')) {
+      el = document.createElement('div');
+      el.className = 'shrink-hint muted';
+      el.style.cssText = 'font-size:12px;color:#0a8f5b;margin-top:2px';
+      input.parentNode.insertBefore(el, input.nextSibling);
+    }
+    el.textContent = text;
+  }
+  async function shrink(input){
+    var f = input.files && input.files[0];
+    if (!f || f.size < SKIP_UNDER || !/^image\//.test(f.type || '')) return;
+    try {
+      var bmp;
+      try { bmp = await createImageBitmap(f); }
+      catch(e) { hint(input, 'Ảnh ' + Math.round(f.size/1024) + ' KB (định dạng máy không nén được — vẫn gửi được)'); return; }
+      var sc = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      var blob = await new Promise(function(r){ c.toBlob(r, 'image/jpeg', QUALITY); });
+      if (!blob || blob.size >= f.size) return;
+      var dt = new DataTransfer();
+      dt.items.add(new File([blob], 'photo.jpg', {type: 'image/jpeg'}));
+      input.files = dt.files;
+      hint(input, '✓ Đã nén: ' + Math.round(f.size/1024/1024*10)/10 + ' MB → ' + Math.round(blob.size/1024) + ' KB');
+    } catch(e) {}
+  }
+  document.querySelectorAll('input[type=file][accept*="image"]').forEach(function(inp){
+    inp.addEventListener('change', function(){ shrink(inp); });
+  });
+})();
+</script>
+</body></html>
