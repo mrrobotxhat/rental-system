@@ -1654,6 +1654,7 @@ def daily_stats(conn, month: str) -> dict:
         ORDER BY s.started_at""", (month,)).fetchall()
 
     agg, plans = {}, {}
+    charged_flat_days = set()
 
     def _plan(vid, day):
         pk = (vid, day)
@@ -1684,7 +1685,10 @@ def daily_stats(conn, month: str) -> dict:
         a["owner"] += int(mny["owner_share"])
         a["driver"] += int(mny["driver_share"]) + int(mny["driver_kept"])
         if mny["mode"] == "flat" and plan.get("flat_driver_id") == did and mny.get("flat_paid", True):
-            a["flat"] += int(mny["flat_fee"])
+            key = (r["vehicle_id"], day)
+            if key not in charged_flat_days:
+                a["flat"] += int(mny["flat_fee"])
+                charged_flat_days.add(key)
         if r["is_start"]:
             a["km"] += int(r["km_run"] or 0)
             a["start"] = r["started_at"] if a["start"] is None else min(a["start"], r["started_at"])
@@ -2700,13 +2704,16 @@ def compute_settlement(conn, month: Optional[str] = None) -> list[dict]:
         agg = {"gross_shared": 0, "owner_share": 0, "driver_share": 0,
                "flat_total": 0, "flat_collected": 0, "driver_kept": 0,
                "shifts": len(shifts), "km": 0}
+        charged_flat_days = set()
         for s in shifts:
-            plan = day_type_of(conn, s["vehicle_id"], s["started_at"].date())
+            key = (s["vehicle_id"], s["started_at"].date())
+            plan = day_type_of(conn, *key)
             m = shift_money(s, s, plan)
             agg["gross_shared"] += m["gross_shared"]
             agg["owner_share"] += m["owner_share"]
             agg["driver_share"] += m["driver_share"]
-            if m["mode"] == "flat" and plan.get("flat_driver_id") == d["id"]:
+            if m["mode"] == "flat" and plan.get("flat_driver_id") == d["id"] and key not in charged_flat_days:
+                charged_flat_days.add(key)
                 if m.get("flat_paid", True):
                     agg["flat_collected"] += m["flat_fee"]   # thu ngay -> doanh thu của thầy, không vào nợ
                 else:
