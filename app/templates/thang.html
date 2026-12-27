@@ -48,6 +48,20 @@ tr.cur td{background:#f2fbf6}
 .alert{border-radius:11px;padding:10px 12px;margin-bottom:12px;font-size:13px}
 .alert.ok{background:#eaf7f0;border:1px solid #b9e3cc;color:#0b6b46}
 .alert.err{background:#fff4e5;border:1px solid #f0b429;color:#8a5b00}
+/* Admin usability: presentation only */
+.wrap{max-width:1320px}
+.filters .pill{display:inline-flex;align-items:center;min-height:44px;padding:8px 13px}
+.filters select{min-height:44px}
+.scroll{border:1px solid #e2ece7;border-radius:10px}
+.scroll th{background:#f0f7f4}
+.scroll tr:nth-child(even):not(.total):not(.cur){background:#fafcfb}
+.scroll td:first-child,.scroll th:first-child{position:sticky;left:0;background:#fff;z-index:1;box-shadow:2px 0 3px #0000000a}
+.scroll th:first-child{background:#f0f7f4}
+.scroll tr.total td:first-child{background:#f7fbf9}
+.editbtn{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+.ef input{font-size:16px;min-height:44px}
+.ef button{min-height:44px}
+@media(max-width:600px){.wrap{padding:10px}.tot{grid-template-columns:repeat(2,minmax(0,1fr))}.stat .vl{font-size:clamp(15px,4vw,20px);overflow-wrap:anywhere}.egrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body>
 {% set active = 'thang' %}
 {% include "_nav.html" %}
@@ -77,7 +91,8 @@ tr.cur td{background:#f2fbf6}
 
 <div class="card">
   <h3>Doanh thu từng tháng</h3>
-  <div class="scroll">
+  <div class="muted" style="margin-bottom:6px">Vuốt ngang để xem đầy đủ các cột.</div>
+  <div class="scroll" tabindex="0" role="region" aria-label="Bảng doanh thu có thể cuộn ngang">
   <table>
     <tr>
       <th>Tháng</th><th>Ca</th><th>Km</th>
@@ -136,7 +151,7 @@ tr.cur td{background:#f2fbf6}
     <a class="pill tab off" href="/admin/thang/{{ next_m }}{% if n != 12 %}?n={{ n }}{% endif %}">Tháng sau ▶</a>
     <span class="muted">{{ daily.rows | length }} dòng · {{ daily.totals.n }} ca · {{ daily.totals.hours }} giờ · {{ daily.totals.km }} km</span>
   </div>
-  <div class="scroll">
+  <div class="scroll" tabindex="0" role="region" aria-label="Bảng doanh thu có thể cuộn ngang">
   <table>
     <tr>
       <th>Ngày</th><th>Tài xế</th><th>Ca</th><th>Giờ chạy</th><th>Khung giờ</th><th>Km</th>
@@ -215,7 +230,7 @@ tr.cur td{background:#f2fbf6}
 
 <div class="card">
   <h3>Chi tiết theo từng tài xế</h3>
-  <div class="scroll">
+  <div class="scroll" tabindex="0" role="region" aria-label="Bảng doanh thu có thể cuộn ngang">
   <table>
     <tr>
       <th>Tháng</th><th>Tài xế</th><th>Ca</th><th>Km</th>
