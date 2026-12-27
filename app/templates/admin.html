@@ -156,6 +156,17 @@ a.plainbtn{text-decoration:none;display:block}
 .mcell b.g{color:#0b7a4d}
 .mcell b.w{color:#8a5b00}
 .mnote{font-size:11.5px;color:#647a71;margin-top:8px}
+/* Admin usability: presentation only */
+.wrap{max-width:1200px}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat.hero{grid-column:auto}
+.stat .vl,.stat.hero .vl{font-size:clamp(17px,4vw,28px);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.stat .lb{font-size:13px}
+.todo .it{flex-wrap:wrap}
+.todo .it .t{min-width:120px}
+button.sm{min-height:44px}
+button:focus-visible,a:focus-visible{outline:3px solid #0b7a4d;outline-offset:2px}
+@media(max-width:779px){body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}.nav{padding-bottom:calc(5px + env(safe-area-inset-bottom))}#dirtyBar{bottom:calc(74px + env(safe-area-inset-bottom))}}
 </style></head><body>
 
 {% set active = 'today' %}
@@ -180,7 +191,7 @@ a.plainbtn{text-decoration:none;display:block}
       {% if ns.todo %}<span class="cnt">{{ ns.todo }}</span>{% endif %}</button>
     <button class="tabbtn" data-tab="t-drivers" onclick="tab('t-drivers')">Tài xế
       {% if ns.link_exp %}<span class="cnt">{{ ns.link_exp }}</span>{% endif %}</button>
-    <button class="tabbtn" data-tab="t-money" onclick="tab('t-money')">Tiền
+    <button class="tabbtn" data-tab="t-money" onclick="tab('t-money')">Công nợ & tiền
       {% if ns.bonus_pending + ns.fines_open %}<span class="cnt">{{ ns.bonus_pending + ns.fines_open }}</span>{% endif %}</button>
     <button class="tabbtn" data-tab="t-plan" onclick="tab('t-plan')">Lịch xe</button>
   </div>
@@ -219,7 +230,7 @@ a.plainbtn{text-decoration:none;display:block}
     {# ── 2. CẦN THẦY XỬ LÝ (1 dòng / 1 ca) ── #}
     {% if ns.todo or ns.bonus_pending or ns.fines_open or ns.link_exp %}
     <div class="todo">
-      <h4>⚠️ Cần thầy xử lý</h4>
+      <h4>⚠️ Việc cần xử lý</h4>
       {% for r in today_rows %}
         {% if r.mismatch or not r.verified %}
         <div class="it">
@@ -267,7 +278,7 @@ a.plainbtn{text-decoration:none;display:block}
         <div class="lb">Doanh thu ngày {{ today[8:10] }}/{{ today[5:7] }}</div>
         <div class="vl">{{ today_total | vnd }} đ</div>
       </div>
-      <div class="stat"><div class="lb">Thầy nhận hôm nay</div><div class="vl">{{ today_owner_total | vnd }} đ</div></div>
+      <div class="stat"><div class="lb">Chủ xe nhận hôm nay</div><div class="vl">{{ today_owner_total | vnd }} đ</div></div>
     </div>
     <div class="sumbar">
       {{ today_rows | length }} ca hôm nay{% if open_rows %} · {{ open_rows | length }} ca đang chạy{% endif %}
