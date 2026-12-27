@@ -6,17 +6,13 @@ Tiền tính bằng đồng (int), không dùng float.
 
 Quy tắc:
   Ngày share50 : pool = doanh thu app + doanh thu chạy ngoài  -> chủ 50% / tài xế 50%
-  Ngày flat    : tài xế trả giá khoán cố định; doanh thu trong ngày VẪN ghi nhận để thống kê.
-                 - FLAT_APP_STILL_SHARED = False (mặc định): tài xế giữ 100% doanh thu ngày khoán
-                 - FLAT_APP_STILL_SHARED = True           : doanh thu APP vẫn chia 50/50,
-                                                            doanh thu chạy ngoài tài xế giữ
+  Ngày flat    : tài xế trả khoán một lần/ngày, doanh thu app và ngoài vẫn chia 50/50.
   Tiền sạc     : chia 50/50 khi phát sinh (hiện đang sạc free -> 0đ)
   Phạt nguội   : trừ 100% vào tài xế của ca tương ứng
   Chốt        : đầu tháng, 1 lần
 """
 from dataclasses import dataclass, field
 
-FLAT_APP_STILL_SHARED = False   # <-- thầy chốt giúp em: False hay True
 
 
 @dataclass
@@ -57,7 +53,7 @@ class Settlement:
     @property
     def driver_net(self) -> int:
         """Thu nhập thực tế tài xế giữ lại sau khi trả chủ xe."""
-        return self.driver_share + self.flat_kept
+        return self.driver_share + self.flat_kept - self.flat_total - self.charging_split - self.fines_total
 
 
 def settle(shifts: list[Shift], plans: dict[str, DayPlan],
@@ -67,27 +63,17 @@ def settle(shifts: list[Shift], plans: dict[str, DayPlan],
     def st(name: str) -> Settlement:
         return out.setdefault(name, Settlement(driver=name))
 
+    charged_days = set()
     for s in shifts:
         plan = plans.get(s.day, DayPlan(day=s.day))
         if plan.day_type == "off":
             continue  # xe nghỉ: doanh thu (nếu có) không tính
 
-        if plan.day_type == "flat":
-            # tiền khoán do người thuê ngày đó trả
-            payer = plan.flat_driver or s.driver
-            st(payer).flat_total += plan.flat_fee
-            if FLAT_APP_STILL_SHARED:
-                gross = s.app
-                owner = gross // 2
-                st(s.driver).gross_shared += gross
-                st(s.driver).owner_share += owner
-                st(s.driver).driver_share += gross - owner
-                st(s.driver).flat_kept += s.outside      # chạy ngoài tài xế giữ
-            else:
-                st(s.driver).flat_kept += s.app + s.outside
-            continue
+        if plan.day_type == "flat" and s.day not in charged_days:
+            st(plan.flat_driver or s.driver).flat_total += plan.flat_fee
+            charged_days.add(s.day)
 
-        # share50
+        # share50 (including flat days)
         gross = s.app + s.outside
         owner = gross // 2
         st(s.driver).gross_shared += gross
@@ -151,7 +137,7 @@ def main() -> None:
     result = settle(shifts, plans, charging, fines, paid)
 
     print("=" * 78)
-    print(f"BẢNG CHỐT THÁNG 11/2026  (chế độ ngày khoán: tài xế giữ 100% doanh thu = {not FLAT_APP_STILL_SHARED})")
+    print(f"BẢNG CHỐT THÁNG 11/2026  (ngày khoán vẫn chia 50/50)")
     print("=" * 78)
     for name in sorted(result):
         s = result[name]
@@ -166,8 +152,7 @@ def main() -> None:
         print(f"  Phạt nguội phải chịu             : {fmt(s.fines_total)} đ")
         print(f"  Đã trả trong tháng               : {fmt(s.paid_total)} đ")
         print(f"  ➜ CÒN PHẢI TRẢ CHỦ XE           : {fmt(s.owner_receivable)} đ")
-        print(f"  ➜ TÀI XẾ GIỮ ĐƯỢC (gộp)        : {fmt(s.driver_net)} đ")
-        print(f"  ➜ THỰC NHẬN SAU KHI TRẢ CHỦ XE  : {fmt(s.driver_net - s.owner_receivable)} đ")
+        print(f"  ➜ TÀI XẾ THỰC NHẬN        : {fmt(s.driver_net)} đ")
 
     total_owner = sum(s.owner_receivable + s.paid_total for s in result.values())
     print("\n" + "-" * 78)
