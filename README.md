@@ -47,7 +47,17 @@ cp .env.example .env      # ĐIỀN mật khẩu + SESSION_SECRET
 docker compose up -d --build
 ```
 
-- Web: `http://localhost:8097` (đăng nhập `/login` bằng `ADMIN_PASSWORD` trong `.env`)
+**Tạo tài khoản chủ xe đầu tiên** (hệ thống không có mật khẩu mặc định):
+
+```bash
+docker compose exec app python /app/tools/admin_account.py admin 'MatKhauManhCuaThay' --role owner
+# nhân viên nhập liệu:
+docker compose exec app python /app/tools/admin_account.py nhaplieu 'MatKhauKhac' --role entry
+# xem danh sách tài khoản:
+docker compose exec app python /app/tools/admin_account.py admin 'x' --list
+```
+
+- Web: `http://localhost:8097` (đăng nhập `/login` bằng tài khoản vừa tạo)
 - Postgres: `127.0.0.1:5443` (user `rental`, db `rental`) — **chỉ bind localhost**
 - Database tự khởi tạo từ `schema.sql` + `seed.sql` (1 xe giả + 2 tài xế giả — thầy sửa lại trong DB)
 
@@ -129,6 +139,11 @@ Mỗi ngày, tổng tiền chia = **doanh thu ròng app + thưởng + hỗ trợ
 - Khôi phục: `docker exec -i rental-db psql -U rental -d rental < backup.sql`
 
 ---
+
+## 📚 Tài liệu khác
+
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — kiến trúc, luồng nghiệp vụ, 20 bảng, danh sách điểm chưa đẹp cần review
+- [`docs/REVIEW.md`](docs/REVIEW.md) — câu lệnh/checklist mời ChatGPT review & cùng refactor
 
 ## 📄 Giấy phép
 
