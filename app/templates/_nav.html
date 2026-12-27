@@ -20,14 +20,22 @@
 .nvsub::-webkit-scrollbar{display:none}
 .nvsub a{flex:0 0 auto;padding:6px 12px;border-radius:9px;text-decoration:none;font-size:12.5px;font-weight:700;color:#4b6a5e;background:#fff;border:1px solid #dbe7e1;white-space:nowrap}
 .nvsub a.on{background:#e3f4ec;color:#0b6b46;border-color:#0a8f5b}
+.nvwrap{box-shadow:0 2px 12px #0b3d2c0d}
+.nvtop,.nvtabs{max-width:1200px;margin:auto}
+.nvtabs a{min-height:44px;display:flex;align-items:center;border-radius:10px}
+.nvmore>summary{width:44px;height:44px}
+.nvmenu a{min-height:44px}
+.nvwrap a:focus-visible,.nvwrap summary:focus-visible{outline:3px solid #0b7a4d;outline-offset:2px}
+@media(min-width:780px){.nvtop{padding:14px 20px 10px}.nvtabs{padding:0 20px 12px}.nvbrand{font-size:19px}}
+@media(max-width:779px){.nvtabs{scrollbar-width:thin;scrollbar-color:#a6c7b7 transparent}.nvtabs::-webkit-scrollbar{display:block;height:3px}}
 </style>
 
 <div class="nvwrap">
   <div class="nvtop">
     <a class="nvbrand" href="/admin">🚗 Quản trị xe
-      <small>{{ nv_sub | default('Cho thuê xe · 30A-12345') }}</small></a>
+      <small>{{ nv_sub | default('Quản lý vận hành và doanh thu') }}</small></a>
     <details class="nvmore">
-      <summary title="Thêm">⋯</summary>
+      <summary title="Menu quản trị" aria-label="Menu quản trị">⋯</summary>
       <div class="nvmenu">
         <a href="/admin/users">👥 Người dùng</a>
         <a href="/nhap-lieu">✍️ Trang nhập liệu</a>
@@ -35,16 +43,11 @@
       </div>
     </details>
   </div>
-  <nav class="nvtabs">
+  <nav class="nvtabs" aria-label="Điều hướng quản trị">
     <a href="/admin" class="{% if active == 'today' %}on{% endif %}">🏠 Hôm nay</a>
-    <a href="/admin/thang{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'thang' %}on{% endif %}">📅 Tháng</a>
-  </nav>
-  {% if active in ('thang', 'anh', 'thuong', 'sua') %}
-  <nav class="nvsub">
-    <a href="/admin/thang{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'thang' %}on{% endif %}">📊 Tổng quan</a>
-    <a href="/admin/anh{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'anh' %}on{% endif %}">🖼 Ảnh</a>
+    <a href="/admin/thang{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'thang' %}on{% endif %}">📊 Doanh thu</a>
+    <a href="/admin/anh{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'anh' %}on{% endif %}">🖼 Đối soát ảnh</a>
     <a href="/admin/thuong{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'thuong' %}on{% endif %}">💰 Thưởng</a>
     <a href="/admin/sua{% if month is string and month %}/{{ month }}{% endif %}" class="{% if active == 'sua' %}on{% endif %}">✏️ Sửa ca</a>
   </nav>
-  {% endif %}
 </div>
