@@ -159,7 +159,7 @@ def money_today() -> str:
     tot_owner = tot_gross = 0
     for r in rows:
         gross = r["net"] + r["bonus"] + r["support"] + r["outside"]
-        owner = 0 if r["day_type"] == "flat" else gross // 2
+        owner = 0 if r["day_type"] == "off" else gross // 2
         tot_gross += gross
         tot_owner += owner
         gio = r["started_at"].strftime("%H:%M")
@@ -186,17 +186,16 @@ def month_report(month: str = None) -> str:
         for d in drivers:
             row = conn.execute("""
                 SELECT COUNT(*) AS n, COALESCE(SUM(s.km_run),0) AS km,
-                       COALESCE(SUM(CASE WHEN COALESCE(p.day_type,'share50')='share50'
+                       COALESCE(SUM(CASE WHEN COALESCE(p.day_type,'share50')<>'off'
                           THEN COALESCE(r.app_net_income,0)+COALESCE(r.app_bonus,0)
                                +COALESCE(r.app_weekly_support,0)+COALESCE(r.outside_amount,0) ELSE 0 END),0) AS shared
                 FROM shifts s LEFT JOIN revenues r ON r.shift_id=s.id
                 LEFT JOIN day_plans p ON p.vehicle_id=s.vehicle_id AND p.day=date(s.started_at)
                 WHERE s.driver_id=%s AND s.status='closed' AND to_char(s.started_at,'YYYY-MM')=%s""",
                 (d["id"], month)).fetchone()
-            flat_unpaid = conn.execute("""SELECT COALESCE(SUM(p.flat_fee),0) AS s FROM shifts s
-                JOIN day_plans p ON p.vehicle_id=s.vehicle_id AND p.day=date(s.started_at)
-                WHERE s.driver_id=%s AND p.day_type='flat' AND p.flat_paid=FALSE
-                  AND to_char(s.started_at,'YYYY-MM')=%s""", (d["id"], month)).fetchone()["s"]
+            flat_unpaid = conn.execute("""SELECT COALESCE(SUM(p.flat_fee),0) AS s FROM day_plans p
+                WHERE p.flat_driver_id=%s AND p.day_type='flat' AND p.flat_paid=FALSE
+                  AND to_char(p.day,'YYYY-MM')=%s""", (d["id"], month)).fetchone()["s"]
             fines = conn.execute("SELECT COALESCE(SUM(amount),0) AS s FROM fines WHERE assigned_driver=%s AND status='open'",
                                  (d["id"],)).fetchone()["s"]
             paid = conn.execute("""SELECT COALESCE(SUM(amount),0) AS s FROM payments
@@ -283,8 +282,8 @@ def my_income(did: int) -> str:
                                WHERE driver_id=%s AND to_char(paid_on,'YYYY-MM')=%s""", (did, m)).fetchone()["s"]
 
     gross_of = lambda r: int(r["net"]) + int(r["bonus"]) + int(r["support"]) + int(r["outside"])
-    # ngày khoán: tài xế chỉ giữ tiền chạy ngoài (app thuộc chủ xe)
-    mine_of = lambda r: int(r["outside"]) if r["day_type"] == "flat" else gross_of(r) // 2
+    # ngày khoán vẫn chia 50/50; tiền khoán tính riêng
+    mine_of = lambda r: gross_of(r) - gross_of(r) // 2
     gross = sum(gross_of(r) for r in rows)
     mine = sum(mine_of(r) for r in rows)
     km = sum(int(r["km"] or 0) for r in rows)
@@ -348,8 +347,8 @@ SKIP = {"0", "-", "khong", "không", "bo qua", "bỏ qua", "ko", "skip"}
 def shift_revenue_summary(st: dict, day_type: str, flat_fee: int) -> str:
     gross = int(st["net"]) + int(st.get("bonus") or 0) + int(st.get("outside") or 0)
     if day_type == "flat":
-        owner_line = f"ngày khoán {fmt(flat_fee)}đ (thu riêng)"
-        owner = flat_fee
+        owner_line = f"chia 50/50; khoán ngày {fmt(flat_fee)}đ tính riêng"
+        owner = gross // 2
     else:
         owner = gross // 2
         owner_line = "chia 50/50"
