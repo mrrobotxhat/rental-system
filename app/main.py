@@ -1711,7 +1711,10 @@ def daily_stats(conn, month: str) -> dict:
         a["owner"] += int(mny["owner_share"])
         a["driver"] += int(mny["driver_share"]) + int(mny["driver_kept"])
         if mny["mode"] == "flat" and plan.get("flat_driver_id") == s["driver_id"] and mny.get("flat_paid", True):
-            a["flat"] += int(mny["flat_fee"])
+            key = (s["vehicle_id"], d)
+            if key not in charged_flat_days:
+                a["flat"] += int(mny["flat_fee"])
+                charged_flat_days.add(key)
         a["start"] = s["started_at"] if a["start"] is None else min(a["start"], s["started_at"])
         if s["ended_at"]:
             a["end"] = s["ended_at"] if a["end"] is None else max(a["end"], s["ended_at"])
